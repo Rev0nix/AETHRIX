@@ -40,8 +40,8 @@ const getWishlist = asyncHandler(async (req, res) => {
 // @route   GET /api/users
 // @access  Private/Admin
 const getUsers = asyncHandler(async (req, res) => {
-  const pageSize = Number(req.query.limit) || 20;
-  const page = Number(req.query.page) || 1;
+  const pageSize = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+  const page = Math.max(1, Number(req.query.page) || 1);
   const count = await User.countDocuments();
   const users = await User.find()
     .select('-password')

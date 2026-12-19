@@ -14,8 +14,15 @@ const protect = asyncHandler(async (req, res, next) => {
         res.status(401);
         throw new Error('Not authorized, user not found');
       }
+      if (!req.user.isActive) {
+        res.status(403);
+        throw new Error('This account has been deactivated');
+      }
       return next();
     } catch (error) {
+      if (res.statusCode === 403) {
+        throw error;
+      }
       res.status(401);
       throw new Error('Not authorized, token failed');
     }
