@@ -1,5 +1,5 @@
-import api from '../services/api';
 import { useState } from 'react';
+import { contactService } from '../services/contactService';
 import {
   TbBrandInstagram,
   TbMail,
@@ -20,7 +20,7 @@ const Contact = () => {
     e.preventDefault();
 
     try {
-      await api.post('/contact', form);
+      await contactService.submit(form);
 
       setSent(true);
 
@@ -32,8 +32,8 @@ const Contact = () => {
 
       setTimeout(() => setSent(false), 4000);
     } catch (err) {
-      alert('Could not send message');
-      console.log(err);
+      alert(err?.message || 'Could not send message');
+      console.error(err);
     }
   };
 
@@ -78,7 +78,7 @@ const Contact = () => {
           </p>
 
           <a
-            href="mailto:aethrix@gmail.com"
+            href="mailto:aethrixofficial.in@gmail.com"
             className="inline-flex items-center gap-2 text-sm border-b border-white/20 hover:border-white pb-1 mb-10"
           >
             <TbMail />

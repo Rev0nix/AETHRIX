@@ -1,16 +1,24 @@
-const Wishlist = require("../models/Wishlist");
+const mongoose = require('mongoose');
+const Wishlist = require('../models/Wishlist');
+const Product = require('../models/Product');
 
 // Get logged-in user's wishlist
 const getWishlist = async (req, res) => {
   try {
-    const wishlist = await Wishlist.findOne({ user: req.user._id })
-      .populate("items.product");
+    const wishlist = await Wishlist.findOne({ user: req.user._id }).populate('items.product');
 
     if (!wishlist) {
       return res.status(200).json({
         success: true,
         data: { items: [] },
       });
+    }
+
+    // Filter out any items whose referenced product was deleted
+    const validItems = wishlist.items.filter((item) => Boolean(item.product));
+    if (validItems.length !== wishlist.items.length) {
+      wishlist.items = validItems;
+      await wishlist.save();
     }
 
     res.status(200).json({
@@ -29,6 +37,21 @@ const getWishlist = async (req, res) => {
 const addToWishlist = async (req, res) => {
   try {
     const { productId } = req.body;
+
+    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid productId is required',
+      });
+    }
+
+    const productExists = await Product.exists({ _id: productId });
+    if (!productExists) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found',
+      });
+    }
 
     let wishlist = await Wishlist.findOne({ user: req.user._id });
 
@@ -51,7 +74,7 @@ const addToWishlist = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: "Product added to wishlist",
+      message: 'Product added to wishlist',
       data: wishlist,
     });
   } catch (error) {
@@ -72,7 +95,7 @@ const removeFromWishlist = async (req, res) => {
     if (!wishlist) {
       return res.status(404).json({
         success: false,
-        message: "Wishlist not found",
+        message: 'Wishlist not found',
       });
     }
 
@@ -84,7 +107,7 @@ const removeFromWishlist = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: "Product removed from wishlist",
+      message: 'Product removed from wishlist',
       data: wishlist,
     });
   } catch (error) {

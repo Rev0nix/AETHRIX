@@ -5,37 +5,37 @@ const categories = [
         name: "Electronics",
         image:
             "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=900&q=85",
-        slug: "electronics",
+        to: "/shop?category=electronics",
     },
     {
         name: "Fashion",
         image:
             "https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=900&q=85",
-        slug: "fashion",
+        to: "/shop?category=fashion",
     },
     {
         name: "Watches",
         image:
             "https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=format&fit=crop&w=900&q=85",
-        slug: "watches",
+        to: "/shop?category=fashion&subCategory=Watches",
     },
     {
-        name: "Shoes",
+        name: "Fitness",
         image:
-            "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85",
-        slug: "shoes",
+            "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=85",
+        to: "/shop?category=sports-fitness",
     },
     {
         name: "Beauty",
         image:
             "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=900&q=85",
-        slug: "beauty",
+        to: "/shop?category=beauty",
     },
     {
         name: "Gaming",
         image:
             "https://images.unsplash.com/photo-1592840496694-26d035b52b48?auto=format&fit=crop&w=900&q=85",
-        slug: "gaming",
+        to: "/shop?category=gaming",
     },
 ];
 
@@ -72,8 +72,8 @@ export default function FeaturedCategories() {
 
                     {categories.map((category) => (
                         <Link
-                            key={category.slug}
-                            to={`/shop?category=${category.slug}`}
+                            key={category.name}
+                            to={category.to}
                             className="
                                 group relative overflow-hidden rounded-2xl
                                 bg-[#111111]
@@ -104,10 +104,16 @@ export default function FeaturedCategories() {
                                 <div className="
                                     absolute inset-0
                                     bg-gradient-to-t
-                                    from-black/80
-                                    via-black/20
+                                    from-black/85
+                                    via-black/25
                                     to-transparent
                                 " />
+
+                                <div className="absolute inset-x-0 bottom-0 p-4">
+                                    <span className="font-display text-lg tracking-wider text-white group-hover:text-brand-gold transition-colors">
+                                        {category.name}
+                                    </span>
+                                </div>
 
                             </div>
 

@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from "react-router-dom";
 import Topbar from '../components/Topbar';
-import api from '../services/api';
+import { adminService } from '../services/adminService';
 import RevenueChart from "../components/RevenueChart";
 
 
@@ -23,35 +23,34 @@ const Orders = () => {
   const [search, setSearch] = useState("");
   const [stats, setStats] = useState(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
-      const [ordersRes, statsRes] = await Promise.all([
-        api.get("/orders", {
-          params: {
-            limit: 50,
-            status: filter || undefined,
-            search: search || undefined,
-          },
+      const [ordersRes, statsData] = await Promise.all([
+        adminService.getOrders({
+          limit: 50,
+          status: filter || undefined,
+          search: search || undefined,
         }),
-        api.get("/orders/stats/dashboard"),
+        adminService.getDashboardStats(),
       ]);
 
-      setOrders(ordersRes.data.data || []);
-      setStats(statsRes.data.data || {});
+      setOrders(ordersRes.data || []);
+      setStats(statsData || {});
     } catch (err) {
       console.error(err);
     }
-  };
+  }, [filter, search]);
 
   useEffect(() => {
     load();
-  }, [filter, search]);
+  }, [load]);
 
   const updateStatus = async (id, status) => {
     try {
-      await api.put(`/orders/${id}/status`, { status });
+      await adminService.updateOrderStatus(id, { status });
       load();
     } catch (err) {
+      alert(err.message || 'Status update failed');
       console.error(err);
     }
   };

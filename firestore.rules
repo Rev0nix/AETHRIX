@@ -1,0 +1,307 @@
+rules_version = '2';
+
+// ===============================================================
+// AETHRIX E-Commerce Platform — Cloud Firestore Security Rules
+// ===============================================================
+//
+// Collection: users/{uid}
+// Subcollection: users/{uid}/wishlist/{productId}
+// Subcollection: users/{uid}/cart/{itemKey}
+// Collection: products/{productId}
+// Subcollection: products/{productId}/reviews/{reviewId}
+// Collection: orders/{orderId}
+// Collection: coupons/{code}
+// Collection: contactMessages/{messageId}
+// Collection: rateLimits/{key}
+// Collection: razorpayPayments/{paymentId}
+// Collection: razorpayWebhookEvents/{eventId}
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Core Auth & Role Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && (('admin' in request.auth.token && request.auth.token.admin == true)
+            || ('role' in request.auth.token && request.auth.token.role == 'admin'));
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Allows initial creation when user doc does not yet exist; once created, requires isActive == true
+    function isActiveUser(uid) {
+      return !exists(/databases/$(database)/documents/users/$(uid))
+        || get(/databases/$(database)/documents/users/$(uid)).data.isActive == true;
+    }
+
+    // ===============================================================
+    // Generic Validation Helper Functions
+    // ===============================================================
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 160
+        && email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isOptMapStr(m, key, maxLen) {
+      return !(key in m) || (m[key] is string && m[key].size() <= maxLen);
+    }
+
+    function isOptNullableStr(data, key, maxLen) {
+      return !(key in data)
+        || data[key] == null
+        || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptTimestamp(data, key) {
+      return !(key in data) || data[key] is timestamp;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidAddress(addr, allowedKeys) {
+      return addr is map
+        && addr.keys().hasOnly(allowedKeys)
+        && addr.get('line1', '') is string
+        && addr.get('pincode', '') is string
+        && addr.get('isDefault', false) is bool;
+    }
+
+    function isValidAddressesList(addresses) {
+      let allowedKeys = [
+        'id', '_id', 'label', 'fullName', 'name', 'phone',
+        'line1', 'line2', 'street', 'city', 'state',
+        'pincode', 'postalCode', 'zip', 'country', 'isDefault'
+      ];
+      return addresses is list
+        && addresses.size() <= 10
+        && (addresses.size() < 1 || isValidAddress(addresses[0], allowedKeys))
+        && (addresses.size() < 2 || isValidAddress(addresses[1], allowedKeys))
+        && (addresses.size() < 3 || isValidAddress(addresses[2], allowedKeys))
+        && (addresses.size() < 4 || isValidAddress(addresses[3], allowedKeys))
+        && (addresses.size() < 5 || isValidAddress(addresses[4], allowedKeys))
+        && (addresses.size() < 6 || isValidAddress(addresses[5], allowedKeys))
+        && (addresses.size() < 7 || isValidAddress(addresses[6], allowedKeys))
+        && (addresses.size() < 8 || isValidAddress(addresses[7], allowedKeys))
+        && (addresses.size() < 9 || isValidAddress(addresses[8], allowedKeys))
+        && (addresses.size() < 10 || isValidAddress(addresses[9], allowedKeys));
+    }
+
+    function isValidUserProfile(data) {
+      return hasOnlyAllowedFields([
+          'name', 'email', 'phone', 'avatar', 'role',
+          'isActive', 'addresses', 'mongoId', 'migratedFrom',
+          'createdAt', 'updatedAt'
+        ])
+        && hasRequiredFields(['name', 'email', 'role', 'isActive'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmail(data.email)
+        && data.role in ['customer', 'admin']
+        && data.isActive is bool
+        && isOptMapStr(data, 'phone', 30)
+        && isOptMapStr(data, 'avatar', 500)
+        && isOptMapStr(data, 'mongoId', 64)
+        && isOptMapStr(data, 'migratedFrom', 32)
+        && isOptTimestamp(data, 'createdAt')
+        && isOptTimestamp(data, 'updatedAt');
+    }
+
+    function isValidWishlistItem(data, productId) {
+      return hasOnlyAllowedFields(['productId', 'addedAt'])
+        && hasRequiredFields(['productId'])
+        && data.productId is string
+        && data.productId == productId
+        && productId.size() >= 1
+        && productId.size() <= 128
+        && isOptTimestamp(data, 'addedAt');
+    }
+
+    function isValidCartItem(data, itemKey) {
+      return hasOnlyAllowedFields([
+          'key', 'productId', 'name', 'image', 'price',
+          'qty', 'size', 'color', 'addedAt', 'updatedAt'
+        ])
+        && hasRequiredFields(['key', 'productId', 'qty', 'price'])
+        && data.key is string
+        && data.key == itemKey
+        && data.key.size() >= 1
+        && data.key.size() <= 160
+        && data.productId is string
+        && data.productId.size() >= 1
+        && data.productId.size() <= 128
+        && data.qty is int
+        && data.qty >= 1
+        && data.qty <= 100
+        && data.price is number
+        && data.price >= 0
+        && data.price <= 10000000
+        && isOptMapStr(data, 'name', 200)
+        && isOptMapStr(data, 'image', 500)
+        && isOptNullableStr(data, 'size', 50)
+        && isOptNullableStr(data, 'color', 50)
+        && isOptTimestamp(data, 'addedAt')
+        && isOptTimestamp(data, 'updatedAt');
+    }
+
+    function isValidReview(data, productId, reviewId) {
+      return hasOnlyAllowedFields([
+          'productId', 'userId', 'name', 'rating', 'title',
+          'comment', 'verifiedPurchase', 'createdAt', 'updatedAt'
+        ])
+        && hasRequiredFields([
+          'productId', 'userId', 'name', 'rating', 'comment', 'verifiedPurchase'
+        ])
+        && data.productId is string
+        && data.productId == productId
+        && productId.size() >= 1
+        && productId.size() <= 128
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && reviewId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.rating is number
+        && data.rating >= 1
+        && data.rating <= 5
+        && isOptMapStr(data, 'title', 200)
+        && data.comment is string
+        && data.comment.size() >= 1
+        && data.comment.size() <= 2000
+        && data.verifiedPurchase is bool
+        && isOptTimestamp(data, 'createdAt')
+        && isOptTimestamp(data, 'updatedAt');
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Users & user-scoped subcollections (PII protected)
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      allow create: if isOwner(uid)
+        && isValidUserProfile(request.resource.data)
+        && (!('addresses' in request.resource.data)
+            || isValidAddressesList(request.resource.data.addresses))
+        && request.resource.data.role == 'customer'
+        && request.resource.data.isActive == true
+        && !('mongoId' in request.resource.data)
+        && !('migratedFrom' in request.resource.data)
+        && (!('email' in request.auth.token)
+            || request.auth.token.email == null
+            || request.resource.data.email.lower() == request.auth.token.email.lower());
+
+      // Privilege/identity fields (role, isActive, email, mongoId, migratedFrom) and createdAt are locked from client updates;
+      // admin role/status mutations must go through Cloud Functions / Admin SDK.
+      allow update: if isOwner(uid)
+        && isActiveUser(uid)
+        && isValidUserProfile(request.resource.data)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['addresses'])
+            || !('addresses' in request.resource.data)
+            || isValidAddressesList(request.resource.data.addresses))
+        && areImmutableFieldsUnchanged(['role', 'isActive', 'email', 'mongoId', 'migratedFrom'])
+        && (!('createdAt' in resource.data)
+            || request.resource.data.createdAt == resource.data.createdAt);
+
+      allow delete: if false;
+
+      match /wishlist/{productId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && isValidWishlistItem(request.resource.data, productId);
+      }
+
+      match /cart/{itemKey} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && isValidCartItem(request.resource.data, itemKey);
+        allow update: if isOwner(uid)
+          && isValidCartItem(request.resource.data, itemKey)
+          && areImmutableFieldsUnchanged(['key', 'productId'])
+          && (!('addedAt' in resource.data)
+              || request.resource.data.addedAt == resource.data.addedAt);
+      }
+    }
+
+    // Products catalog (active products public; inactive visible to admins only; all writes via Cloud Functions)
+    match /products/{productId} {
+      allow read: if resource.data.isActive == true || isAdmin();
+      allow create, update, delete: if false;
+
+      // Product reviews (1 review per authenticated active user per product; verifiedPurchase set server-side)
+      match /reviews/{reviewId} {
+        allow read: if true;
+        allow create: if isSignedIn()
+          && isActiveUser(request.auth.uid)
+          && isValidReview(request.resource.data, productId, reviewId)
+          && request.resource.data.verifiedPurchase == false;
+        allow update: if false;
+        allow delete: if isOwner(reviewId) || isAdmin();
+      }
+    }
+
+    // Orders (owner or admin read; all mutations via Cloud Functions)
+    match /orders/{orderId} {
+      allow read: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create, update, delete: if false;
+    }
+
+    // Coupons (validated and managed exclusively via Cloud Functions)
+    match /coupons/{code} {
+      allow read, write: if false;
+    }
+
+    // Contact messages (admins read; submitted & deleted exclusively via Cloud Functions)
+    match /contactMessages/{messageId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Rate limiting & payment replay locks (Cloud Functions / Admin SDK only)
+    match /rateLimits/{key} {
+      allow read, write: if false;
+    }
+
+    match /razorpayPayments/{paymentId} {
+      allow read, write: if false;
+    }
+
+    match /razorpayWebhookEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    // Default catch-all deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

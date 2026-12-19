@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from './services/api';
+import { adminService } from './services/adminService';
 
 const AdminLogin = () => {
   const navigate = useNavigate();
@@ -13,16 +13,7 @@ const AdminLogin = () => {
     setError('');
     setLoading(true);
     try {
-      const res = await api.post('/auth/login', form);
-
-      console.log("FULL RESPONSE:", res.data);
-
-      const data = res.data.data;
-      if (data.role !== 'admin') {
-        setError('This account does not have admin access');
-        return;
-      }
-      localStorage.setItem('aethrix_admin_token', data.token);
+      await adminService.login(form.email, form.password);
       navigate('/');
     } catch (err) {
       setError(err.message || 'Login failed');
@@ -64,7 +55,9 @@ const AdminLogin = () => {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
-        <p className="text-xs text-white/20 mt-6 text-center">Seeded admin: admin@aethrix.in / admin12345</p>
+        <p className="text-xs text-white/25 mt-6 text-center">
+          Admin access requires a Firebase Auth admin custom claim.
+        </p>
       </div>
     </div>
   );

@@ -57,7 +57,7 @@ export const categories = [
   {
     slug: "beauty",
     name: "Beauty & Personal Care",
-    icon: "TbBriefcase",
+    icon: "TbSparkles",
     desc: "Skin and hair care",
     subCategories: [
       "Skin Care",
@@ -70,7 +70,7 @@ export const categories = [
   },
 
   {
-    slug: "fitness",
+    slug: "sports-fitness",
     name: "Sports & Fitness",
     icon: "TbBarbell",
     desc: "Gym and sports accessories",
@@ -88,7 +88,7 @@ export const categories = [
   {
     slug: "gaming",
     name: "Gaming",
-    icon: "TbDeviceWatch",
+    icon: "TbDeviceGamepad2",
     desc: "Consoles and accessories",
     subCategories: [
       "PlayStation",
@@ -103,7 +103,7 @@ export const categories = [
   {
     slug: "books",
     name: "Books & Stationery",
-    icon: "TbBriefcase",
+    icon: "TbBook",
     desc: "Study essentials",
     subCategories: [
       "Academic Books",
@@ -117,7 +117,7 @@ export const categories = [
   {
     slug: "automotive",
     name: "Automotive",
-    icon: "TbBriefcase",
+    icon: "TbCar",
     desc: "Car and bike accessories",
     subCategories: [
       "Helmets",
@@ -129,9 +129,9 @@ export const categories = [
   },
 
   {
-    slug: "baby",
+    slug: "baby-toys",
     name: "Baby & Toys",
-    icon: "TbBriefcase",
+    icon: "TbHorseToy",
     desc: "Baby products and toys",
     subCategories: [
       "Baby Care",
@@ -145,7 +145,7 @@ export const categories = [
   {
     slug: "groceries",
     name: "Groceries",
-    icon: "TbBriefcase",
+    icon: "TbShoppingBag",
     desc: "Daily essentials",
     subCategories: [
       "Rice",
@@ -157,15 +157,53 @@ export const categories = [
   },
 
   {
-    slug: "pet",
+    slug: "pet-supplies",
     name: "Pet Supplies",
-    icon: "TbBriefcase",
+    icon: "TbPaw",
     desc: "Pet products",
     subCategories: [
       "Dog Food",
       "Cat Food",
       "Pet Toys",
       "Pet Grooming"
+    ]
+  },
+
+  {
+    slug: "office",
+    name: "Office",
+    icon: "TbBriefcase",
+    desc: "Workspaces and desk essentials",
+    subCategories: [
+      "Desks",
+      "Chairs",
+      "Organizers",
+      "Stationery"
+    ]
+  },
+
+  {
+    slug: "health",
+    name: "Health & Wellness",
+    icon: "TbHeartbeat",
+    desc: "Wearables and daily wellness",
+    subCategories: [
+      "Smart Rings",
+      "Monitors",
+      "Supplements"
+    ]
+  },
+
+  {
+    slug: "jewellery",
+    name: "Jewellery",
+    icon: "TbDiamond",
+    desc: "Fine pieces and everyday essentials",
+    subCategories: [
+      "Rings",
+      "Chains",
+      "Bracelets",
+      "Watches"
     ]
   }
 ];

@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { TbSearch } from "react-icons/tb";
 import { useNavigate } from "react-router-dom";
 import SearchSuggestions from "./SearchSuggestions";
+import { productService } from "../../services/productService";
 
 const trendingSearches = [
-  "iPhone 16 Pro",
-  "Samsung Galaxy S26",
-  "MacBook Air M4",
-  "Nike Air Max",
-  "Gaming Laptop",
+  "Wireless Earbuds",
+  "Smartwatch",
+  "Oversized Tee",
+  "Action Camera",
+  "Yoga Mat",
 ];
 
 export default function SearchBar() {
@@ -16,21 +17,38 @@ export default function SearchBar() {
 
   const [query, setQuery] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [suggestions, setSuggestions] = useState([]);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      productService
+        .searchSuggestions(trimmed)
+        .then((res) => setSuggestions(Array.isArray(res) ? res : []))
+        .catch(() => setSuggestions([]));
+    }, 220);
+
+    return () => clearTimeout(timer);
+  }, [query]);
 
   const handleSearch = (value) => {
     const search = value.trim();
-
     if (!search) return;
 
-    navigate(`/shop?search=${encodeURIComponent(search)}`);
+    navigate(`/shop?keyword=${encodeURIComponent(search)}`);
     setShowSuggestions(false);
   };
 
   return (
-    <div className="relative hidden lg:block w-[420px]">
+    <div className="relative hidden lg:block w-full">
       <div className="flex items-center bg-white rounded-xl overflow-hidden border border-gray-200">
 
-        <TbSearch className="ml-4 text-gray-500" size={20} />
+        <TbSearch className="ml-4 text-gray-500 shrink-0" size={20} />
 
         <input
           type="text"
@@ -46,16 +64,22 @@ export default function SearchBar() {
             }
           }}
           placeholder="Search products, brands and more..."
-          className="flex-1 px-3 py-3 outline-none text-gray-700"
+          className="flex-1 min-w-0 px-3 py-2.5 outline-none text-gray-800 placeholder:text-gray-400 text-sm"
         />
       </div>
 
       {showSuggestions && (
         <SearchSuggestions
-          items={trendingSearches}
-          onSelect={(item) => {
+          query={query}
+          products={suggestions}
+          trending={trendingSearches}
+          onSelectQuery={(item) => {
             setQuery(item);
             handleSearch(item);
+          }}
+          onSelectProduct={(product) => {
+            setShowSuggestions(false);
+            navigate(`/product/${product.slug || product._id}`);
           }}
         />
       )}

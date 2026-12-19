@@ -1,26 +1,40 @@
-import api from './api';
+import { collection, doc, getDoc, getDocs, orderBy, query, where } from 'firebase/firestore';
+import { auth, db, callFunction, normalizeFirebaseError, serializeDoc } from '../lib/firebase';
 
 export const orderService = {
-  createRazorpayOrder: (amount) => api.post('/orders/razorpay', { amount }).then((r) => r.data),
-  createOrder: (data) => api.post('/orders', data).then((r) => r.data.data),
-  getMyOrders: () => api.get('/orders/myorders').then((r) => r.data.data),
-  getById: (id) => api.get(`/orders/${id}`).then((r) => r.data.data),
-  track: (orderNumber) => api.get(`/orders/track/${orderNumber}`).then((r) => r.data.data),
+  createRazorpayOrder: (payload) =>
+    callFunction('createRazorpayOrder', typeof payload === 'number' ? { amount: payload } : payload),
 
-  // Admin
-  getAll: (params) => api.get('/orders', { params }).then((r) => r.data),
-  updateStatus: (id, data) => api.put(`/orders/${id}/status`, data).then((r) => r.data.data),
-  cancelOrder: async (id) => {
-    const { data } = await api.put(`/orders/${id}/cancel`);
-    return data.data;
+  createOrder: (data) => callFunction('createOrder', data),
+
+  async getMyOrders() {
+    const user = auth.currentUser;
+    if (!user) return [];
+    try {
+      const snap = await getDocs(
+        query(collection(db, 'orders'), where('userId', '==', user.uid), orderBy('createdAt', 'desc'))
+      );
+      return snap.docs.map(serializeDoc);
+    } catch (err) {
+      throw normalizeFirebaseError(err, 'Unable to load orders');
+    }
   },
-  getDashboardStats: () => api.get('/orders/stats/dashboard').then((r) => r.data.data),
+
+  async getById(id) {
+    try {
+      const snap = await getDoc(doc(db, 'orders', id));
+      if (!snap.exists()) throw new Error('Order not found');
+      return serializeDoc(snap);
+    } catch (err) {
+      throw normalizeFirebaseError(err, 'Order not found');
+    }
+  },
+
+  track: (orderNumber) => callFunction('trackOrder', { orderNumber }),
+
+  cancelOrder: (orderId) => callFunction('cancelOrder', { orderId }),
 };
 
 export const couponService = {
-  validate: (code, orderValue) => api.post('/coupons/validate', { code, orderValue }).then((r) => r.data.data),
-  getAll: () => api.get('/coupons').then((r) => r.data.data),
-  create: (data) => api.post('/coupons', data).then((r) => r.data.data),
-  update: (id, data) => api.put(`/coupons/${id}`, data).then((r) => r.data.data),
-  remove: (id) => api.delete(`/coupons/${id}`).then((r) => r.data),
+  validate: (code, orderValue) => callFunction('validateCoupon', { code, orderValue }),
 };

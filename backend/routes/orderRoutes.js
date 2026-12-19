@@ -13,8 +13,15 @@ const {
 } = require('../controllers/orderController');
 const { protect } = require('../middleware/authMiddleware');
 const { admin } = require('../middleware/adminMiddleware');
+const { createRateLimiter } = require('../middleware/rateLimitMiddleware');
 
-router.get('/track/:orderNumber', trackOrder);
+const trackLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: 'Too many tracking requests. Please try again shortly.',
+});
+
+router.get('/track/:orderNumber', trackLimiter, trackOrder);
 
 router.post('/razorpay', protect, createRazorpayOrder);
 router.route('/').post(protect, createOrder).get(protect, admin, getAllOrders);

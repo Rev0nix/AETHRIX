@@ -4,12 +4,15 @@ node_modules/
 
 # Environment files
 .env
+**/.env
 .env.local
 .env.*.local
+**/.secret.local
 
 # Build outputs
 dist/
 build/
+_site/
 **/dist/
 **/build/
 

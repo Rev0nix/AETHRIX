@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AETHRIX — Redirecting</title>
+    <script>
+      (function () {
+        var l = window.location;
+        var origin = l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '');
+        var adminMatch = l.pathname.match(/^((?:\/[^/]+)?\/admin)(?:\/(.*))?$/);
+        var query = l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '';
+
+        if (adminMatch) {
+          var adminBase = adminMatch[1];
+          var adminRoute = (adminMatch[2] || '').replace(/&/g, '~and~');
+          l.replace(origin + adminBase + '/?/' + adminRoute + query + l.hash);
+          return;
+        }
+
+        var pathSegmentsToKeep = l.hostname.endsWith('.github.io') ? 1 : 0;
+        var baseSegments = l.pathname.split('/').slice(0, 1 + pathSegmentsToKeep).join('/');
+        var routePart = l.pathname.slice(baseSegments.length + 1).replace(/&/g, '~and~');
+        l.replace(origin + baseSegments + '/?/' + routePart + query + l.hash);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

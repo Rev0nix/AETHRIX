@@ -1,4 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
+import { adminService } from '../services/adminService';
 import {
   TbLayoutDashboard,
   TbShoppingCart,
@@ -57,8 +58,8 @@ const Sidebar = () => {
       </nav>
 
       <button
-        onClick={() => {
-          localStorage.removeItem('aethrix_admin_token');
+        onClick={async () => {
+          await adminService.logout();
           navigate('/login');
         }}
         className="flex items-center gap-3 px-6 py-3 text-sm text-white/40 hover:text-white mt-4"

@@ -75,7 +75,7 @@ const productSchema = new mongoose.Schema(
 productSchema.index({ name: 'text', description: 'text', tags: 'text', brand: 'text' });
 
 productSchema.pre('validate', function (next) {
-  if (this.name) {
+  if (this.name && !this.slug) {
     this.slug = slugify(this.name, { lower: true, strict: true }) + '-' + Math.random().toString(36).substring(2, 7);
   }
   next();
