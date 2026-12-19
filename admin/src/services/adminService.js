@@ -1,9 +1,7 @@
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
 import { collection, doc, getDoc, getDocs, limit, orderBy, query } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { auth, db, storage, callFunction, normalizeFirebaseError, serializeDoc } from '../lib/firebase';
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+import { auth, db, callFunction, normalizeFirebaseError, serializeDoc } from '../lib/firebase';
+import { uploadProductImagesWithClient, deleteProductImageWithClient } from '../utils/productImages';
 
 export const adminService = {
   async login(email, password) {
@@ -75,31 +73,37 @@ export const adminService = {
   importAmazonProduct: (url) => callFunction('adminImportAmazonProduct', { url }),
   searchAmazonProducts: (queryText) => callFunction('adminSearchAmazonProducts', { query: queryText }).then((r) => r.data || []),
 
-  async uploadProductImages(productId, files) {
-    if (!files || files.length === 0) return [];
-    const prodSnap = await getDoc(doc(db, 'products', productId));
-    const existingImages = prodSnap.exists() ? prodSnap.data().images || [] : [];
-    const productName = prodSnap.exists() ? prodSnap.data().name : 'Product';
-
-    const uploaded = [];
-    for (const file of files) {
-      if (!file.type.startsWith('image/')) {
-        throw new Error(`Invalid file type for ${file.name}. Only images are allowed.`);
-      }
-      if (file.size > MAX_IMAGE_BYTES) {
-        throw new Error(`${file.name} exceeds the 5 MB image size limit.`);
-      }
-      const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const storagePath = `products/${productId}/${safeName}`;
-      const storageRef = ref(storage, storagePath);
-      await uploadBytes(storageRef, file, { contentType: file.type });
-      const url = await getDownloadURL(storageRef);
-      uploaded.push({ url, storagePath, alt: productName });
+  async ensureAdminSession() {
+    const user = auth.currentUser;
+    if (!user) {
+      throw new Error('Admin authentication required.');
     }
+    const tokenResult = await user.getIdTokenResult();
+    const isAdmin = tokenResult.claims?.admin === true || tokenResult.claims?.role === 'admin';
+    if (!isAdmin) {
+      throw new Error('Admin privileges required.');
+    }
+    return user;
+  },
 
-    const combined = [...existingImages, ...uploaded];
-    await callFunction('adminUpdateProduct', { id: productId, images: combined });
-    return combined;
+  async uploadProductImages(productId, files, { alt, onProgress } = {}) {
+    return uploadProductImagesWithClient({
+      productId,
+      files,
+      alt,
+      onProgress,
+      callFn: callFunction,
+      assertAdmin: () => this.ensureAdminSession(),
+    });
+  },
+
+  async deleteProductImage(productId, image) {
+    return deleteProductImageWithClient({
+      productId,
+      image,
+      callFn: callFunction,
+      assertAdmin: () => this.ensureAdminSession(),
+    });
   },
 
   // Orders & Analytics
