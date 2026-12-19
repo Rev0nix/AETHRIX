@@ -12,6 +12,8 @@ const {
 const {
   adminCreateProductHandler,
   adminUpdateProductHandler,
+  adminUploadProductImageHandler,
+  adminDeleteProductImageHandler,
   adminDeleteProductHandler,
   adminBulkUpdateProductsHandler,
   adminFetchProductFromUrlHandler,
@@ -47,6 +49,7 @@ const RAZORPAY_KEY_SECRET = defineSecret('RAZORPAY_KEY_SECRET');
 const RAZORPAY_WEBHOOK_SECRET = defineSecret('RAZORPAY_WEBHOOK_SECRET');
 const RAINFOREST_API_KEY = defineSecret('RAINFOREST_API_KEY');
 const SMTP_PASS = defineSecret('SMTP_PASS');
+const SUPABASE_SERVICE_ROLE_KEY = defineSecret('SUPABASE_SERVICE_ROLE_KEY');
 
 const callableOpts = { cors: TRUSTED_ORIGINS, region: 'asia-south1' };
 
@@ -59,7 +62,18 @@ exports.adminUpdateUser = onCall(callableOpts, adminUpdateUserHandler);
 // Products (Admin)
 exports.adminCreateProduct = onCall(callableOpts, adminCreateProductHandler);
 exports.adminUpdateProduct = onCall(callableOpts, adminUpdateProductHandler);
-exports.adminDeleteProduct = onCall(callableOpts, adminDeleteProductHandler);
+exports.adminUploadProductImage = onCall(
+  { ...callableOpts, secrets: [SUPABASE_SERVICE_ROLE_KEY] },
+  adminUploadProductImageHandler
+);
+exports.adminDeleteProductImage = onCall(
+  { ...callableOpts, secrets: [SUPABASE_SERVICE_ROLE_KEY] },
+  adminDeleteProductImageHandler
+);
+exports.adminDeleteProduct = onCall(
+  { ...callableOpts, secrets: [SUPABASE_SERVICE_ROLE_KEY] },
+  adminDeleteProductHandler
+);
 exports.adminBulkUpdateProducts = onCall(callableOpts, adminBulkUpdateProductsHandler);
 exports.adminFetchProductFromUrl = onCall(
   { ...callableOpts, secrets: [RAINFOREST_API_KEY] },

@@ -9,6 +9,12 @@ const {
   buildSearchTokens,
   pickProductFields,
 } = require('../utils/productHelpers');
+const {
+  parseValidatedImagePayload,
+  extractSupabaseDeleteTarget,
+  uploadProductImageObject,
+  deleteSupabaseObjects,
+} = require('../utils/supabaseStorage');
 
 const ALLOWED_AMAZON_HOSTS = /(^|\.)amazon\.(in|com|co\.uk|de|fr|jp|ca|ae)$/i;
 
@@ -138,6 +144,140 @@ async function adminUpdateProductHandler(request) {
   return { _id: productId, id: productId, ...updatedSnap.data() };
 }
 
+async function adminUploadProductImageHandler(request) {
+  await requireAdmin(request);
+  const raw = request.data || {};
+  const { productId, mimeType, buffer, storagePath } = parseValidatedImagePayload(raw);
+
+  const productRef = db.collection('products').doc(productId);
+  const preSnap = await productRef.get();
+  if (!preSnap.exists) {
+    throw new HttpsError('not-found', 'Product not found.');
+  }
+
+  const rawAlt = typeof raw.alt === 'string' ? raw.alt.trim() : '';
+  const alt = (rawAlt || preSnap.data()?.name || 'Product').slice(0, 200);
+
+  const uploaded = await uploadProductImageObject({
+    storagePath,
+    buffer,
+    contentType: mimeType,
+  });
+  const imageRecord = { ...uploaded, alt };
+
+  let nextImages;
+  try {
+    nextImages = await db.runTransaction(async (tx) => {
+      const txSnap = await tx.get(productRef);
+      if (!txSnap.exists) {
+        throw new HttpsError('not-found', 'Product not found.');
+      }
+      const existingImages = Array.isArray(txSnap.data().images) ? txSnap.data().images : [];
+      const combined = [...existingImages, imageRecord];
+      tx.update(productRef, {
+        images: combined,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return combined;
+    });
+  } catch (err) {
+    try {
+      await deleteSupabaseObjects([{ bucket: uploaded.bucket, storagePath: uploaded.storagePath }]);
+    } catch (cleanupErr) {
+      console.error('Supabase compensation cleanup warning:', cleanupErr.message);
+    }
+    throw err;
+  }
+
+  return { image: imageRecord, images: nextImages };
+}
+
+async function cleanupProductStorageImages(images = [], productId = '') {
+  const supabaseTargets = [];
+  const legacyFirebasePaths = [];
+
+  for (const img of images || []) {
+    const supabaseTarget = extractSupabaseDeleteTarget(img, productId);
+    if (supabaseTarget) {
+      supabaseTargets.push(supabaseTarget);
+    } else if (
+      img &&
+      typeof img === 'object' &&
+      typeof img.storagePath === 'string' &&
+      img.storagePath.trim() &&
+      (!img.storageProvider || img.storageProvider === 'firebase')
+    ) {
+      legacyFirebasePaths.push(img.storagePath.trim());
+    }
+  }
+
+  if (supabaseTargets.length > 0) {
+    try {
+      await deleteSupabaseObjects(supabaseTargets);
+    } catch (err) {
+      console.error('Supabase delete warning:', err.message);
+    }
+  }
+
+  for (const legacyPath of legacyFirebasePaths) {
+    try {
+      await storage.bucket().file(legacyPath).delete({ ignoreNotFound: true });
+    } catch (err) {
+      console.error('Storage delete warning:', err.message);
+    }
+  }
+}
+
+async function adminDeleteProductImageHandler(request) {
+  await requireAdmin(request);
+  const raw = request.data || {};
+  const productId = typeof raw.productId === 'string' ? raw.productId.trim() : '';
+  const targetStoragePath = typeof raw.storagePath === 'string' ? raw.storagePath.trim() : '';
+  const targetUrl = typeof raw.url === 'string' ? raw.url.trim() : '';
+
+  if (!productId) {
+    throw new HttpsError('invalid-argument', 'Product ID is required.');
+  }
+  if (!targetStoragePath && !targetUrl) {
+    throw new HttpsError('invalid-argument', 'Image storagePath or url is required.');
+  }
+
+  const productRef = db.collection('products').doc(productId);
+  const removed = [];
+  const remaining = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(productRef);
+    if (!snap.exists) {
+      throw new HttpsError('not-found', 'Product not found.');
+    }
+    const existingImages = Array.isArray(snap.data().images) ? snap.data().images : [];
+    const nextImages = [];
+
+    for (const img of existingImages) {
+      const matchesPath = Boolean(targetStoragePath && img && typeof img === 'object' && img.storagePath === targetStoragePath);
+      const matchesUrl = Boolean(targetUrl && ((img && typeof img === 'object' && img.url === targetUrl) || img === targetUrl));
+      if (matchesPath || matchesUrl) {
+        removed.push(img);
+      } else {
+        nextImages.push(img);
+      }
+    }
+
+    if (removed.length === 0) {
+      throw new HttpsError('not-found', 'Product image not found.');
+    }
+
+    tx.update(productRef, {
+      images: nextImages,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return nextImages;
+  });
+
+  await cleanupProductStorageImages(removed, productId);
+
+  return { success: true, images: remaining };
+}
+
 async function adminDeleteProductHandler(request) {
   await requireAdmin(request);
   const productId = typeof request.data?.id === 'string' ? request.data.id.trim() : '';
@@ -152,21 +292,12 @@ async function adminDeleteProductHandler(request) {
   }
 
   const product = snap.data();
-  // Clean up any Firebase Storage images associated with this product
-  for (const img of product.images || []) {
-    if (img.storagePath) {
-      try {
-        await storage.bucket().file(img.storagePath).delete({ ignoreNotFound: true });
-      } catch (err) {
-        console.error('Storage delete warning:', err.message);
-      }
-    }
-  }
+  await cleanupProductStorageImages(product.images || [], productId);
 
   if (typeof db.recursiveDelete === 'function') {
     await db.recursiveDelete(ref);
   } else {
-    const revSnap = await ref.collection('reviews').get();
+    const revSnap = typeof ref.collection === 'function' ? await ref.collection('reviews').get() : { docs: [] };
     for (const rDoc of revSnap.docs) {
       await rDoc.ref.delete();
     }
@@ -360,6 +491,8 @@ async function adminSearchAmazonProductsHandler(request) {
 module.exports = {
   adminCreateProductHandler,
   adminUpdateProductHandler,
+  adminUploadProductImageHandler,
+  adminDeleteProductImageHandler,
   adminDeleteProductHandler,
   adminBulkUpdateProductsHandler,
   adminFetchProductFromUrlHandler,

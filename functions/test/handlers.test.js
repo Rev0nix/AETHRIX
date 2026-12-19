@@ -17,6 +17,23 @@ require.cache[razorpayModulePath].exports = function MockRazorpay() {
   return activeRazorpayMock;
 };
 
+const supabaseModulePath = require.resolve('@supabase/supabase-js');
+require(supabaseModulePath);
+let activeSupabaseMockFactory = () => ({
+  storage: {
+    from: (bucket) => ({
+      upload: async () => ({ error: null }),
+      getPublicUrl: (path) => ({
+        data: { publicUrl: `https://vltmyhcqiklzhhdtseei.supabase.co/storage/v1/object/public/${bucket}/${path}` },
+      }),
+      remove: async () => ({ error: null }),
+    }),
+  },
+});
+require.cache[supabaseModulePath].exports = {
+  createClient: (...args) => activeSupabaseMockFactory(...args),
+};
+
 const {
   ALLOWED_CATEGORIES,
   makeSlug,
@@ -24,10 +41,16 @@ const {
   pickProductFields,
 } = require('../src/utils/productHelpers');
 const { evaluateCoupon, validateCouponHandler } = require('../src/handlers/coupons');
-const { db, auth } = require('../src/firebase');
+const { db, auth, storage } = require('../src/firebase');
 const { requireAuth, requireAdmin } = require('../src/utils/auth');
 const { submitContactMessageHandler } = require('../src/handlers/contact');
-const { adminCreateProductHandler, adminUpdateProductHandler } = require('../src/handlers/products');
+const {
+  adminCreateProductHandler,
+  adminUpdateProductHandler,
+  adminUploadProductImageHandler,
+  adminDeleteProductImageHandler,
+  adminDeleteProductHandler,
+} = require('../src/handlers/products');
 const { adminUpdateUserHandler } = require('../src/handlers/auth');
 const {
   createRazorpayOrderHandler,
@@ -371,6 +394,9 @@ test('Order lifecycle: authoritative pricing, duplicate productId stock aggregat
   });
   db.collection = mock.collection.bind(mock);
   db.runTransaction = mock.runTransaction.bind(mock);
+  db.recursiveDelete = async (ref) => {
+    await ref.delete();
+  };
 
   // Attempting to buy 2 (size M) + 3 (size L) of same product when stock=4 must fail!
   await assert.rejects(
@@ -485,6 +511,9 @@ test('Razorpay payment verification & webhook replay protection', async (t) => {
   });
   db.collection = mock.collection.bind(mock);
   db.runTransaction = mock.runTransaction.bind(mock);
+  db.recursiveDelete = async (ref) => {
+    await ref.delete();
+  };
 
   process.env.RAZORPAY_KEY_ID = 'rzp_test_123';
   process.env.RAZORPAY_KEY_SECRET = 'test_secret';
@@ -696,6 +725,9 @@ test('Razorpay flow regression: missing keys, currency mismatch, valid verified 
   });
   db.collection = mock.collection.bind(mock);
   db.runTransaction = mock.runTransaction.bind(mock);
+  db.recursiveDelete = async (ref) => {
+    await ref.delete();
+  };
 
   // 1. Fails closed when RAZORPAY_KEY_ID is missing
   delete process.env.RAZORPAY_KEY_ID;
@@ -885,4 +917,285 @@ test('migration helpers: validates malformed records and subcollection skip vs -
   });
   assert.equal(res.validUsers.length, 1);
   assert.equal(res.warnings.length, 1);
+});
+
+test('Supabase Storage image upload & deletion: auth, validation, magic bytes, rollback, and legacy preservation', async (t) => {
+  const origCollection = db.collection.bind(db);
+  const origRunTx = db.runTransaction.bind(db);
+  const origRecursiveDelete = db.recursiveDelete.bind(db);
+  const origBucket = storage.bucket.bind(storage);
+  const prevUrl = process.env.SUPABASE_URL;
+  const prevBucket = process.env.SUPABASE_STORAGE_BUCKET;
+  const prevKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const origFactory = activeSupabaseMockFactory;
+
+  process.env.SUPABASE_URL = 'https://vltmyhcqiklzhhdtseei.supabase.co';
+  process.env.SUPABASE_STORAGE_BUCKET = 'product-images';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'mock_supabase_service_key_for_tests';
+
+  t.after(() => {
+    db.collection = origCollection;
+    db.runTransaction = origRunTx;
+    db.recursiveDelete = origRecursiveDelete;
+    storage.bucket = origBucket;
+    activeSupabaseMockFactory = origFactory;
+    if (prevUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = prevUrl;
+    if (prevBucket === undefined) delete process.env.SUPABASE_STORAGE_BUCKET;
+    else process.env.SUPABASE_STORAGE_BUCKET = prevBucket;
+    if (prevKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;
+  });
+
+  const mock = createMockFirestore({
+    users: {
+      'cust-1': { isActive: true, role: 'customer' },
+      'admin-1': { isActive: true, role: 'admin' },
+    },
+    products: {
+      'prod-1': {
+        name: 'Chronos Watch',
+        category: 'electronics',
+        price: 4999,
+        stock: 10,
+        isActive: true,
+        images: [{ url: 'https://m.media-amazon.com/images/I/watch.jpg', alt: 'Amazon Watch' }],
+      },
+      'prod-legacy': {
+        name: 'Mixed Product',
+        category: 'electronics',
+        price: 1999,
+        stock: 5,
+        isActive: true,
+        images: [
+          { url: 'https://m.media-amazon.com/images/I/external.jpg', alt: 'Amazon' },
+          { url: 'https://res.cloudinary.com/demo/image/upload/v1/sample.jpg', publicId: 'sample', alt: 'Cloudinary' },
+          {
+            url: 'https://firebasestorage.googleapis.com/v0/b/demo/o/products%2Fprod-legacy%2Ffb.png',
+            storagePath: 'products/prod-legacy/fb.png',
+            alt: 'Legacy Firebase',
+          },
+          {
+            url: 'https://vltmyhcqiklzhhdtseei.supabase.co/storage/v1/object/public/product-images/products/prod-legacy/supa.webp',
+            storagePath: 'products/prod-legacy/supa.webp',
+            storageProvider: 'supabase',
+            bucket: 'product-images',
+            alt: 'Supabase',
+          },
+        ],
+      },
+    },
+  });
+  db.collection = mock.collection.bind(mock);
+  db.runTransaction = mock.runTransaction.bind(mock);
+  db.recursiveDelete = async (ref) => {
+    await ref.delete();
+  };
+
+  const uploadedCalls = [];
+  const deletedSupabasePaths = [];
+  const deletedFirebasePaths = [];
+
+  storage.bucket = () => ({
+    file: (filePath) => ({
+      delete: async () => {
+        deletedFirebasePaths.push(filePath);
+      },
+    }),
+  });
+
+  activeSupabaseMockFactory = () => ({
+    storage: {
+      from: (bucket) => ({
+        upload: async (objectPath, buffer, options) => {
+          uploadedCalls.push({ bucket, objectPath, byteLength: buffer.length, options });
+          return { error: null };
+        },
+        getPublicUrl: (objectPath) => ({
+          data: {
+            publicUrl: `https://vltmyhcqiklzhhdtseei.supabase.co/storage/v1/object/public/${bucket}/${objectPath}`,
+          },
+        }),
+        remove: async (paths) => {
+          deletedSupabasePaths.push({ bucket, paths });
+          return { error: null };
+        },
+      }),
+    },
+  });
+
+  const validJpegBase64 = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]).toString('base64');
+  const validPngBase64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]).toString('base64');
+  const validWebpBase64 = Buffer.from('RIFF\x24\x00\x00\x00WEBPtest', 'latin1').toString('base64');
+
+  // 1. Rejects unauthenticated and non-admin callers
+  await assert.rejects(
+    () =>
+      adminUploadProductImageHandler({
+        data: { productId: 'prod-1', contentType: 'image/png', dataBase64: validPngBase64 },
+      }),
+    { message: 'Authentication required.' }
+  );
+  await assert.rejects(
+    () =>
+      adminUploadProductImageHandler({
+        auth: { uid: 'cust-1', token: { role: 'customer' } },
+        data: { productId: 'prod-1', contentType: 'image/png', dataBase64: validPngBase64 },
+      }),
+    { message: 'Admin privileges required.' }
+  );
+  await assert.rejects(
+    () =>
+      adminDeleteProductImageHandler({
+        auth: { uid: 'cust-1', token: { role: 'customer' } },
+        data: { productId: 'prod-1', storagePath: 'products/prod-1/x.png' },
+      }),
+    { message: 'Admin privileges required.' }
+  );
+
+  // 2. Rejects missing / non-existent product before uploading to Supabase
+  await assert.rejects(
+    () =>
+      adminUploadProductImageHandler({
+        auth: { uid: 'admin-1', token: { admin: true } },
+        data: { productId: 'missing-prod', contentType: 'image/png', dataBase64: validPngBase64 },
+      }),
+    { message: 'Product not found.' }
+  );
+  assert.equal(uploadedCalls.length, 0);
+
+  // 3. Rejects invalid base64
+  await assert.rejects(
+    () =>
+      adminUploadProductImageHandler({
+        auth: { uid: 'admin-1', token: { admin: true } },
+        data: { productId: 'prod-1', contentType: 'image/png', dataBase64: 'not-valid-base64!!!' },
+      }),
+    { message: 'Invalid base64 image encoding.' }
+  );
+
+  // 4. Rejects oversized payload (> 5 MB)
+  const oversizedBase64 = Buffer.alloc(5 * 1024 * 1024 + 1, 0xaa).toString('base64');
+  await assert.rejects(
+    () =>
+      adminUploadProductImageHandler({
+        auth: { uid: 'admin-1', token: { admin: true } },
+        data: { productId: 'prod-1', contentType: 'image/png', dataBase64: oversizedBase64 },
+      }),
+    { message: 'Image exceeds the 5 MB maximum size limit.' }
+  );
+
+  // 5. Rejects disallowed MIME types (e.g. GIF, SVG)
+  await assert.rejects(
+    () =>
+      adminUploadProductImageHandler({
+        auth: { uid: 'admin-1', token: { admin: true } },
+        data: { productId: 'prod-1', contentType: 'image/svg+xml', dataBase64: Buffer.from('<svg></svg>').toString('base64') },
+      }),
+    { message: 'Unsupported image type. Only JPEG, PNG, and WebP images are allowed.' }
+  );
+  await assert.rejects(
+    () =>
+      adminUploadProductImageHandler({
+        auth: { uid: 'admin-1', token: { admin: true } },
+        data: { productId: 'prod-1', contentType: 'image/gif', dataBase64: Buffer.from('GIF89a').toString('base64') },
+      }),
+    { message: 'Unsupported image type. Only JPEG, PNG, and WebP images are allowed.' }
+  );
+
+  // 6. Rejects spoofed file signatures (text claiming PNG, PNG bytes claiming JPEG)
+  await assert.rejects(
+    () =>
+      adminUploadProductImageHandler({
+        auth: { uid: 'admin-1', token: { admin: true } },
+        data: { productId: 'prod-1', contentType: 'image/png', dataBase64: Buffer.from('<script>alert(1)</script>').toString('base64') },
+      }),
+    { message: 'Invalid or spoofed image file signature. Only genuine JPEG, PNG, and WebP files are accepted.' }
+  );
+  await assert.rejects(
+    () =>
+      adminUploadProductImageHandler({
+        auth: { uid: 'admin-1', token: { admin: true } },
+        data: { productId: 'prod-1', contentType: 'image/jpeg', dataBase64: validPngBase64 },
+      }),
+    { message: 'Image file signature does not match declared MIME type.' }
+  );
+
+  // 7 & 8. Accepts genuine JPEG, PNG, and WebP, ignores client storagePath, updates Firestore
+  const jpegRes = await adminUploadProductImageHandler({
+    auth: { uid: 'admin-1', token: { admin: true } },
+    data: {
+      productId: 'prod-1',
+      contentType: 'image/jpeg',
+      dataBase64: validJpegBase64,
+      storagePath: '../../evil/override.jpg',
+      alt: 'Front view',
+    },
+  });
+  const pngRes = await adminUploadProductImageHandler({
+    auth: { uid: 'admin-1', token: { admin: true } },
+    data: { productId: 'prod-1', contentType: 'image/png', dataBase64: `data:image/png;base64,${validPngBase64}` },
+  });
+  const webpRes = await adminUploadProductImageHandler({
+    auth: { uid: 'admin-1', token: { admin: true } },
+    data: { productId: 'prod-1', contentType: 'image/webp', dataBase64: validWebpBase64 },
+  });
+
+  assert.equal(uploadedCalls.length, 3);
+  assert.ok(uploadedCalls.every((c) => c.bucket === 'product-images' && c.options.upsert === false));
+  assert.match(jpegRes.image.storagePath, /^products\/prod-1\/\d+-[0-9a-f-]+\.jpg$/);
+  assert.match(pngRes.image.storagePath, /^products\/prod-1\/\d+-[0-9a-f-]+\.png$/);
+  assert.match(webpRes.image.storagePath, /^products\/prod-1\/\d+-[0-9a-f-]+\.webp$/);
+  assert.equal(jpegRes.image.storageProvider, 'supabase');
+  assert.equal(jpegRes.image.bucket, 'product-images');
+  assert.equal(jpegRes.image.alt, 'Front view');
+  assert.equal(pngRes.image.alt, 'Chronos Watch');
+  assert.equal(mock.store.get('products').get('prod-1').images.length, 4);
+
+  // 9. Compensates by deleting Supabase upload if Firestore transaction fails
+  const countBeforeFailure = uploadedCalls.length;
+  db.runTransaction = async () => {
+    throw new Error('Simulated Firestore write failure');
+  };
+  await assert.rejects(
+    () =>
+      adminUploadProductImageHandler({
+        auth: { uid: 'admin-1', token: { admin: true } },
+        data: { productId: 'prod-1', contentType: 'image/png', dataBase64: validPngBase64 },
+      }),
+    { message: 'Simulated Firestore write failure' }
+  );
+  assert.equal(uploadedCalls.length, countBeforeFailure + 1);
+  const rolledBackPath = uploadedCalls[uploadedCalls.length - 1].objectPath;
+  assert.deepEqual(deletedSupabasePaths[0], {
+    bucket: 'product-images',
+    paths: [rolledBackPath],
+  });
+  db.runTransaction = mock.runTransaction.bind(mock);
+
+  // 10a. Individual image delete removes only the targeted image & deletes its Supabase object
+  deletedSupabasePaths.length = 0;
+  const delOneRes = await adminDeleteProductImageHandler({
+    auth: { uid: 'admin-1', token: { admin: true } },
+    data: { productId: 'prod-1', storagePath: pngRes.image.storagePath },
+  });
+  assert.equal(delOneRes.success, true);
+  assert.equal(delOneRes.images.length, 3);
+  assert.deepEqual(deletedSupabasePaths, [
+    { bucket: 'product-images', paths: [pngRes.image.storagePath] },
+  ]);
+
+  // 10b & 11. Product delete removes only Supabase images from Supabase and preserves/separates legacy external URLs
+  deletedSupabasePaths.length = 0;
+  deletedFirebasePaths.length = 0;
+  const delProdRes = await adminDeleteProductHandler({
+    auth: { uid: 'admin-1', token: { admin: true } },
+    data: { id: 'prod-legacy' },
+  });
+  assert.equal(delProdRes.success, true);
+  assert.equal(mock.store.get('products').has('prod-legacy'), false);
+  assert.deepEqual(deletedSupabasePaths, [
+    { bucket: 'product-images', paths: ['products/prod-legacy/supa.webp'] },
+  ]);
+  assert.deepEqual(deletedFirebasePaths, ['products/prod-legacy/fb.png']);
 });
