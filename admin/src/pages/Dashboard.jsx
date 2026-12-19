@@ -2,15 +2,15 @@ import { useState, useEffect } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import Topbar from '../components/Topbar';
 import StatCard from '../components/StatCard';
-import api from '../services/api';
+import { adminService } from '../services/adminService';
 
 const Dashboard = () => {
   const [stats, setStats] = useState(null);
   const [recentOrders, setRecentOrders] = useState([]);
 
   useEffect(() => {
-    api.get('/orders/stats/dashboard').then((r) => setStats(r.data.data));
-    api.get('/orders?limit=5').then((r) => setRecentOrders(r.data.data));
+    adminService.getDashboardStats().then(setStats).catch(console.error);
+    adminService.getOrders({ limit: 5 }).then((r) => setRecentOrders(r.data || [])).catch(console.error);
   }, []);
 
   return (

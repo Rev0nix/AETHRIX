@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import api from '../../services/api';
+import { productService } from '../../services/productService';
 
 const Hero = () => {
   const [products, setProducts] = useState([]);
@@ -10,21 +10,8 @@ const Hero = () => {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const response = await api.get('/products');
-
-        // Support common backend response formats
-        const productData =
-          response.data?.data ||
-          response.data?.products ||
-          response.data ||
-          [];
-
-        // Make sure we always work with an array
-        const productList = Array.isArray(productData)
-          ? productData
-          : [];
-
-        // Show only the first 3 products
+        const res = await productService.getAll({ limit: 3 });
+        const productList = Array.isArray(res?.data) ? res.data : [];
         setProducts(productList.slice(0, 3));
       } catch (error) {
         console.error('Failed to load homepage products:', error);
@@ -40,7 +27,6 @@ const Hero = () => {
   const getProductImage = (product) => {
     if (product.image) return product.image;
     if (product.imageUrl) return product.imageUrl;
-    if (product.productUrl) return product.productUrl;
 
     if (Array.isArray(product.images) && product.images.length > 0) {
       const firstImage = product.images[0];

@@ -11,13 +11,15 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import Profile from './pages/Profile';
-import Orders from './pages/Orders';
 import MyOrders from './pages/MyOrders';
 import TrackOrder from './pages/TrackOrder';
 import OrderDetails from "./pages/OrderDetails";
 import Wishlist from "./pages/Wishlist";
 import OrderSuccess from "./pages/OrderSuccess";
+import NotFound from "./pages/NotFound";
 
 function App() {
   return (
@@ -39,6 +41,9 @@ function App() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
         <Route
           path="/profile"
           element={
@@ -51,11 +56,10 @@ function App() {
           path="/order-success"
           element={
             <ProtectedRoute>
-              <Orders />
+              <OrderSuccess />
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/orders/:id"
           element={
@@ -64,7 +68,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/orders"
           element={
@@ -73,12 +76,9 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/order-success"
-          element={<OrderSuccess />}
-        />
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/track-order" element={<TrackOrder />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

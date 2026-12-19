@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'https://aethrix.onrender.com/api'
+  baseURL: import.meta.env.VITE_API_URL || '/api',
 });
 
 api.interceptors.request.use((config) => {
@@ -19,12 +19,15 @@ api.interceptors.response.use(
   (err) => {
     if (err.response?.status === 401) {
       localStorage.removeItem('aethrix_admin_token');
-      window.location.href = '/login';
+      const loginPath = `${import.meta.env.BASE_URL}login`;
+      if (window.location.pathname !== loginPath) {
+        window.location.href = loginPath;
+      }
     }
 
     return Promise.reject(
       err.response?.data || {
-        message: 'Network error'
+        message: 'Network error',
       }
     );
   }

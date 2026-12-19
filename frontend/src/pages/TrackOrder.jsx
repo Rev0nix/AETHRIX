@@ -42,7 +42,7 @@ const TrackOrder = () => {
         <input
           value={orderNumber}
           onChange={(e) => setOrderNumber(e.target.value)}
-          placeholder="Enter order number (e.g. AX-12345678)"
+          placeholder="Enter order number (e.g. AX2026-1A2B3C)"
           className="flex-1 bg-white/5 border border-white/10 px-4 py-3.5 text-sm outline-none focus:border-accent"
         />
         <button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">
@@ -58,6 +58,11 @@ const TrackOrder = () => {
             <div>
               <div className="font-display text-2xl tracking-wider">{order.orderNumber}</div>
               <div className="text-xs text-white/35 mt-1">Placed {new Date(order.createdAt).toLocaleDateString('en-IN')}</div>
+              {(order.courier || order.trackingNumber) && (
+                <div className="text-xs text-white/50 mt-1">
+                  {order.courier ? `${order.courier} · ` : ''}{order.trackingNumber || ''}
+                </div>
+              )}
             </div>
             <div className="text-lg font-bold">₹{order.totalPrice?.toLocaleString('en-IN')}</div>
           </div>

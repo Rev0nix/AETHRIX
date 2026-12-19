@@ -87,12 +87,16 @@ const SearchDrawer = ({ open, onClose }) => {
                     <button
                       key={p._id}
                       onClick={() => {
-                        navigate(`/product/${p.slug}`);
+                        navigate(`/product/${p.slug || p._id}`);
                         onClose();
                       }}
                       className="flex items-center gap-4 w-full text-left py-3 border-b border-white/5 hover:bg-white/5 px-2 transition-colors"
                     >
-                      <div className="w-12 h-14 bg-base-700 flex-shrink-0 rounded" />
+                      <div className="w-12 h-14 bg-base-700 flex-shrink-0 rounded overflow-hidden">
+                        {p.images?.[0]?.url && (
+                          <img src={p.images[0].url} alt={p.name} className="w-full h-full object-cover" />
+                        )}
+                      </div>
                       <div className="flex-1">
                         <div className="text-sm font-medium">{p.name}</div>
                         <div className="text-xs text-white/40 capitalize">{p.category?.replace('-', ' ')}</div>

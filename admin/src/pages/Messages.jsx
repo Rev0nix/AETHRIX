@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
-import api from "../services/api";
+import { adminService } from "../services/adminService";
 
 export default function Messages() {
   const [messages, setMessages] = useState([]);
 
   const loadMessages = async () => {
     try {
-      const res = await api.get("/contact");
-      setMessages(res.data.data);
+      const list = await adminService.listMessages();
+      setMessages(list || []);
     } catch (err) {
-      console.log(err);
+      console.error(err);
     }
   };
 
@@ -21,10 +21,10 @@ export default function Messages() {
     if (!window.confirm("Delete this message?")) return;
 
     try {
-      await api.delete(`/contact/${id}`);
+      await adminService.deleteMessage(id);
       loadMessages();
     } catch (err) {
-      alert("Could not delete message");
+      alert(err.message || "Could not delete message");
     }
   };
 

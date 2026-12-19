@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../hooks/useCart';
 import { useAuth } from '../hooks/useAuth';
 import { orderService, couponService } from '../services/orderService';
@@ -23,7 +23,7 @@ const Checkout = () => {
     firstName: '',
     lastName: '',
     email: user?.email || '',
-    phone: '',
+    phone: user?.phone || '',
     address: '',
     city: '',
     state: '',
@@ -34,11 +34,42 @@ const Checkout = () => {
   const [processing, setProcessing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('razorpay');
 
+  const fillFromAddress = (addr) => {
+    if (!addr) return;
+    const parts = (addr.fullName || '').trim().split(/\s+/);
+    setForm((prev) => ({
+      ...prev,
+      firstName: parts[0] || '',
+      lastName: parts.slice(1).join(' '),
+      email: user?.email || prev.email,
+      phone: addr.phone || prev.phone,
+      address: [addr.line1, addr.line2].filter(Boolean).join(', '),
+      city: addr.city || '',
+      state: addr.state || '',
+      pincode: addr.pincode || '',
+    }));
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    setForm((prev) => ({
+      ...prev,
+      email: prev.email || user.email || '',
+      phone: prev.phone || user.phone || '',
+    }));
+    const defaultAddr = user.addresses?.find((a) => a.isDefault) || user.addresses?.[0];
+    if (defaultAddr && !form.address) {
+      fillFromAddress(defaultAddr);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
   const handleApplyCoupon = async () => {
+    if (!coupon.trim()) return;
     try {
-      const res = await couponService.validate(coupon, itemsPrice);
+      const res = await couponService.validate(coupon.trim(), itemsPrice);
       applyCoupon(res.code, res.discount);
       setCouponMsg(`✓ ${res.code} applied — saved ₹${res.discount}`);
     } catch (err) {
@@ -67,20 +98,24 @@ const Checkout = () => {
       couponCode,
     });
     clearCart();
-    navigate(`/orders?placed=${order.orderNumber}`);
+    navigate(`/order-success?order=${order.orderNumber}`, { state: { order } });
   };
 
   const placeRazorpayOrder = async () => {
     const ok = await loadRazorpayScript();
     if (!ok) {
       alert('Razorpay SDK failed to load. Check your connection.');
+      setProcessing(false);
       return;
     }
 
-    const { data: rzpOrder, key } = await orderService.createRazorpayOrder(totalPrice);
+    const { data: rzpOrder, key } = await orderService.createRazorpayOrder({
+      items: buildItems(),
+      couponCode,
+    });
 
     const options = {
-      key,
+      key: key || import.meta.env.VITE_RAZORPAY_KEY_ID,
       amount: rzpOrder.amount,
       currency: rzpOrder.currency,
       name: 'AETHRIX',
@@ -98,16 +133,25 @@ const Checkout = () => {
             razorpaySignature: response.razorpay_signature,
           });
           clearCart();
-          navigate(`/orders?placed=${order.orderNumber}`);
+          navigate(`/order-success?order=${order.orderNumber}`, { state: { order } });
         } catch (err) {
           alert(err.message || 'Order creation failed after payment');
+        } finally {
+          setProcessing(false);
         }
+      },
+      modal: {
+        ondismiss: () => setProcessing(false),
       },
       prefill: { name: `${form.firstName} ${form.lastName}`, email: form.email, contact: form.phone },
       theme: { color: '#D4AF37' },
     };
 
     const rzp = new window.Razorpay(options);
+    rzp.on('payment.failed', (resp) => {
+      alert(resp?.error?.description || 'Payment failed. Please try again.');
+      setProcessing(false);
+    });
     rzp.open();
   };
 
@@ -115,17 +159,24 @@ const Checkout = () => {
     e.preventDefault();
     setProcessing(true);
     try {
-      if (paymentMethod === 'cod') await placeCodOrder();
-      else await placeRazorpayOrder();
+      if (paymentMethod === 'cod') {
+        await placeCodOrder();
+        setProcessing(false);
+      } else {
+        await placeRazorpayOrder();
+      }
     } catch (err) {
       alert(err.message || 'Something went wrong');
-    } finally {
       setProcessing(false);
     }
   };
 
   if (cart.length === 0) {
-    return <div className="text-center py-32 text-white/40">Your cart is empty. <a href="/shop" className="text-brand-gold underline">Go shopping</a></div>;
+    return (
+      <div className="text-center py-32 text-white/40">
+        Your cart is empty. <Link to="/shop" className="text-brand-gold underline">Go shopping</Link>
+      </div>
+    );
   }
 
   return (
@@ -135,22 +186,32 @@ const Checkout = () => {
         <h1 className="font-display text-5xl tracking-wider mb-8">CHECKOUT</h1>
 
         <div className="flex items-center gap-3 mb-10 text-sm">
-          <div className="bg-brand-gold text-black px-4 py-2 rounded-full font-semibold">
-            ✓ Cart
-          </div>
-
+          <div className="bg-brand-gold text-black px-4 py-2 rounded-full font-semibold">✓ Cart</div>
           <span className="text-white/30">→</span>
-
-          <div className="bg-brand-gold text-black px-4 py-2 rounded-full font-semibold">
-            ✓ Checkout
-          </div>
-
+          <div className="bg-brand-gold text-black px-4 py-2 rounded-full font-semibold">✓ Checkout</div>
           <span className="text-white/30">→</span>
-
-          <div className="bg-[#111111] border border-white/10 px-4 py-2 rounded-full text-white/50">
-            Complete
-          </div>
+          <div className="bg-[#111111] border border-white/10 px-4 py-2 rounded-full text-white/50">Complete</div>
         </div>
+
+        {user?.addresses?.length > 0 && (
+          <div className="mb-6">
+            <div className="text-[10px] tracking-[0.25em] uppercase text-white/45 font-bold mb-3">
+              Saved Addresses
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {user.addresses.map((addr, idx) => (
+                <button
+                  key={addr.id || addr._id || idx}
+                  type="button"
+                  onClick={() => fillFromAddress(addr)}
+                  className="text-xs border border-white/15 hover:border-brand-gold px-3 py-2 rounded-lg text-left"
+                >
+                  <span className="font-semibold text-brand-gold">{addr.label || 'Home'}</span>: {addr.city}, {addr.pincode}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="text-[10px] tracking-[0.25em] uppercase text-brand-gold font-bold mb-5">Shipping Information</div>
         <div className="grid grid-cols-2 gap-4 mb-4">

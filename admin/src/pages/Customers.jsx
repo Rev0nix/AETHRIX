@@ -1,31 +1,41 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Topbar from '../components/Topbar';
 import StatCard from '../components/StatCard';
-import api from '../services/api';
+import { adminService } from '../services/adminService';
 
 const Customers = () => {
   const [users, setUsers] = useState([]);
+  const [error, setError] = useState('');
 
-  const load = () => {
-    api.get('/users', { params: { limit: 100 } }).then((r) => setUsers(r.data.data));
-  };
+  const load = useCallback(() => {
+    adminService
+      .listUsers(100)
+      .then((res) => setUsers(res.users || []))
+      .catch((err) => setError(err.message || 'Failed to load customers'));
+  }, []);
 
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const toggleActive = async (u) => {
-    await api.put(`/users/${u._id}`, { isActive: !u.isActive });
-    load();
+    try {
+      await adminService.updateUser(u._id || u.id, { isActive: !u.isActive });
+      load();
+    } catch (err) {
+      alert(err.message || 'Could not update user status');
+    }
   };
-
-  const customers = users.filter((u) => u.role === 'customer');
 
   return (
     <div>
       <Topbar title="Customers" />
 
+      {error && <p className="text-sm text-red-400 mb-6">{error}</p>}
+
       <div className="grid grid-cols-3 gap-4 mb-10">
-        <StatCard label="Total Customers" value={users.length} />
-        <StatCard label="Active" value={users.filter((u) => u.isActive).length} />
+        <StatCard label="Total Customers" value={users.filter((u) => u.role === 'customer').length} />
+        <StatCard label="Active" value={users.filter((u) => u.isActive !== false).length} />
         <StatCard label="Admins" value={users.filter((u) => u.role === 'admin').length} />
       </div>
 
@@ -47,15 +57,17 @@ const Customers = () => {
                 <td className="py-3 px-6">{u.name}</td>
                 <td className="py-3 px-6 text-white/50">{u.email}</td>
                 <td className="py-3 px-6 capitalize">{u.role}</td>
-                <td className="py-3 px-6 text-white/40">{new Date(u.createdAt).toLocaleDateString('en-IN')}</td>
+                <td className="py-3 px-6 text-white/40">
+                  {u.createdAt ? new Date(u.createdAt._seconds ? u.createdAt._seconds * 1000 : u.createdAt).toLocaleDateString('en-IN') : '—'}
+                </td>
                 <td className="py-3 px-6">
-                  <span className={`text-[10px] uppercase px-2.5 py-1 rounded ${u.isActive ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
-                    {u.isActive ? 'Active' : 'Disabled'}
+                  <span className={`text-[10px] uppercase px-2.5 py-1 rounded ${u.isActive !== false ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                    {u.isActive !== false ? 'Active' : 'Disabled'}
                   </span>
                 </td>
                 <td className="py-3 px-6">
-                  <button onClick={() => toggleActive(u)} className="text-xs text-accent-glow">
-                    {u.isActive ? 'Disable' : 'Enable'}
+                  <button type="button" onClick={() => toggleActive(u)} className="text-xs text-accent-glow">
+                    {u.isActive !== false ? 'Disable' : 'Enable'}
                   </button>
                 </td>
               </tr>

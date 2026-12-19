@@ -8,6 +8,8 @@ const WishlistDrawer = ({ open, onClose }) => {
   const { wishlist, toggleWishlist } = useWishlist();
   const { addToCart } = useCart();
 
+  const items = wishlist.filter((entry) => entry?.product || entry?.name);
+
   return (
     <AnimatePresence>
       {open && (
@@ -33,31 +35,38 @@ const WishlistDrawer = ({ open, onClose }) => {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-6">
-              {wishlist.length === 0 ? (
+              {items.length === 0 ? (
                 <div className="text-center py-16 text-white/30">
                   <TbHeart className="text-5xl mx-auto mb-4 opacity-40" />
                   <p className="text-xs tracking-wider uppercase">Nothing wishlisted yet</p>
                 </div>
               ) : (
-                wishlist.map((p) => (
-                  <div key={p._id} className="flex gap-4 py-4 border-b border-white/5 items-center">
-                    <Link to={`/product/${p.slug}`} onClick={onClose} className="w-[60px] h-[75px] bg-base-700 flex-shrink-0 rounded" />
-                    <div className="flex-1">
-                      <Link to={`/product/${p.slug}`} onClick={onClose} className="text-xs uppercase tracking-wide block mb-1">
-                        {p.name}
+                items.map((entry) => {
+                  const p = entry.product || entry;
+                  return (
+                    <div key={p._id} className="flex gap-4 py-4 border-b border-white/5 items-center">
+                      <Link to={`/product/${p.slug || p._id}`} onClick={onClose} className="w-[60px] h-[75px] bg-base-700 flex-shrink-0 rounded overflow-hidden">
+                        {p.images?.[0]?.url && (
+                          <img src={p.images[0].url} alt={p.name} className="w-full h-full object-cover" />
+                        )}
                       </Link>
-                      <div className="text-sm font-bold">₹{p.price?.toLocaleString('en-IN')}</div>
+                      <div className="flex-1">
+                        <Link to={`/product/${p.slug || p._id}`} onClick={onClose} className="text-xs uppercase tracking-wide block mb-1">
+                          {p.name}
+                        </Link>
+                        <div className="text-sm font-bold">₹{p.price?.toLocaleString('en-IN')}</div>
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <button onClick={() => addToCart(p)} className="text-[10px] bg-accent px-3 py-1.5 uppercase tracking-wider">
+                          Add
+                        </button>
+                        <button onClick={() => toggleWishlist(p)} className="text-[10px] text-white/30 hover:text-white/60 uppercase tracking-wider">
+                          Remove
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex flex-col gap-2">
-                      <button onClick={() => addToCart(p)} className="text-[10px] bg-accent px-3 py-1.5 uppercase tracking-wider">
-                        Add
-                      </button>
-                      <button onClick={() => toggleWishlist(p)} className="text-[10px] text-white/30 hover:text-white/60 uppercase tracking-wider">
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </motion.div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import Topbar from '../components/Topbar';
-import api from '../services/api';
+import { adminService } from '../services/adminService';
 
 const emptyForm = { code: '', type: 'percent', value: '', minOrderValue: '', maxDiscount: '', usageLimit: '' };
 
@@ -10,7 +10,7 @@ const Coupons = () => {
   const [form, setForm] = useState(emptyForm);
 
   const load = useCallback(() => {
-    api.get('/coupons').then((r) => setCoupons(r.data.data));
+    adminService.listCoupons().then(setCoupons).catch(console.error);
   }, []);
 
   useEffect(() => {
@@ -20,7 +20,7 @@ const Coupons = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await api.post('/coupons', {
+      await adminService.createCoupon({
         ...form,
         value: Number(form.value),
         minOrderValue: Number(form.minOrderValue) || 0,
@@ -37,12 +37,12 @@ const Coupons = () => {
 
   const handleDelete = async (c) => {
     if (!confirm(`Delete coupon "${c.code}"?`)) return;
-    await api.delete(`/coupons/${c._id}`);
+    await adminService.deleteCoupon(c._id || c.code);
     load();
   };
 
   const toggleActive = async (c) => {
-    await api.put(`/coupons/${c._id}`, { isActive: !c.isActive });
+    await adminService.updateCoupon(c._id || c.code, { isActive: !c.isActive });
     load();
   };
 

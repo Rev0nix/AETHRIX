@@ -40,7 +40,11 @@ const CartDrawer = ({ open, onClose }) => {
               ) : (
                 cart.map((item) => (
                   <div key={item.key} className="flex gap-4 py-4 border-b border-white/5">
-                    <div className="w-[72px] h-[90px] bg-base-700 flex-shrink-0 rounded" />
+                    <div className="w-[72px] h-[90px] bg-base-700 flex-shrink-0 rounded overflow-hidden">
+                      {item.image && (
+                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                      )}
+                    </div>
                     <div className="flex-1">
                       <div className="text-xs uppercase tracking-wide mb-1">{item.name}</div>
                       {item.size && <div className="text-xs text-white/35 mb-2">Size: {item.size}</div>}

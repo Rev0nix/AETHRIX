@@ -2,21 +2,27 @@ import { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import Topbar from '../components/Topbar';
 import StatCard from '../components/StatCard';
-import api from '../services/api';
+import { adminService } from '../services/adminService';
 
 const Analytics = () => {
   const [stats, setStats] = useState(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    api.get('/orders/stats/dashboard').then((r) => setStats(r.data.data));
+    adminService
+      .getDashboardStats()
+      .then(setStats)
+      .catch((err) => setError(err.message || 'Failed to load analytics'));
   }, []);
 
   return (
     <div>
       <Topbar title="Analytics" />
 
+      {error && <p className="text-sm text-red-400 mb-6">{error}</p>}
+
       <div className="grid grid-cols-4 gap-4 mb-10">
-        <StatCard label="Conversion Rate" value="3.2%" change="↑ 0.4% vs last month" />
+        <StatCard label="Customers" value={stats?.totalCustomers ?? '—'} />
         <StatCard label="Total Orders" value={stats?.totalOrders ?? '—'} />
         <StatCard label="Avg. Order Value" value={`₹${stats?.avgOrderValue ?? 0}`} />
         <StatCard label="Total Revenue" value={`₹${(stats?.totalRevenue || 0).toLocaleString('en-IN')}`} />

@@ -53,6 +53,11 @@ const Login = () => {
               className="w-full bg-white/5 border border-white/10 px-4 py-3 text-sm outline-none focus:border-accent"
             />
           </div>
+          <div className="flex justify-end mb-4">
+            <Link to="/forgot-password" className="text-xs text-white/45 hover:text-brand-gold">
+              Forgot password?
+            </Link>
+          </div>
           <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-50">
             {loading ? 'Signing in...' : 'Sign In →'}
           </button>
