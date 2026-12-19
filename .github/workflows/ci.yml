@@ -46,10 +46,11 @@ jobs:
           npm test
           npm run build
 
-      - name: Admin build
+      - name: Admin test and build
         working-directory: admin
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/admin/
         run: |
           npm ci
+          npm test
           npm run build
