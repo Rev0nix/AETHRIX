@@ -1,3 +1,5 @@
+import { getProductImageUrl } from '../utils/productImages';
+
 const ProductTable = ({
   products,
   onEdit,
@@ -50,7 +52,7 @@ const ProductTable = ({
             <td className="py-3 px-6">
               <div className="flex items-center gap-4">
                 <img
-                  src={p.images?.[0]?.url || "https://placehold.co/60x60"}
+                  src={getProductImageUrl(p.images?.[0]) || "https://placehold.co/60x60"}
                   alt={p.name}
                   className="w-14 h-14 object-cover rounded-lg border border-white/10"
                 />
