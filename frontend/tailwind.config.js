@@ -5,61 +5,59 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
-
   theme: {
     extend: {
       colors: {
-        // Existing storefront components use the accent palette. Keep it while
-        // also exposing the newer brand tokens below.
+        sym: {
+          charcoal: '#171717',
+          void: '#0d0d0d',
+          surface: '#1e1e1e',
+          raised: '#252524',
+          forest: '#2D493B',
+          'forest-bright': '#3b614e',
+          'forest-deep': '#1e3128',
+          crimson: '#A31C1B',
+          'crimson-bright': '#c22422',
+          ink: '#f2f1ec',
+          muted: '#a6a49d',
+          dim: '#7c7a74',
+        },
         accent: {
-          DEFAULT: '#3b82f6',
-          dim: '#1d4ed8',
-          glow: '#60a5fa',
+          DEFAULT: '#2D493B',
+          dim: '#1e3128',
+          glow: '#5b9377',
         },
         brand: {
-          gold: '#D4AF37',
-          black: '#0B0B0B',
-          white: '#FFFFFF',
-          gray: '#6B7280',
-
-          success: '#22C55E',
-          warning: '#F59E0B',
-          danger: '#EF4444',
+          gold: '#5b9377',
+          black: '#171717',
+          white: '#f2f1ec',
+          gray: '#a6a49d',
+          success: '#3b614e',
+          warning: '#c88a2e',
+          danger: '#A31C1B',
         },
-
         base: {
-          black: '#05070d',
-          900: '#0a0e1a',
-          800: '#0f1424',
-          700: '#161c30',
-          600: '#222b46',
+          black: '#171717',
+          900: '#0d0d0d',
+          800: '#1b1b1a',
+          700: '#242423',
+          600: '#2f2f2d',
         },
       },
-
       fontFamily: {
         display: ['"Bebas Neue"', 'sans-serif'],
-        heading: ['Poppins', 'sans-serif'],
+        heading: ['"Space Grotesk"', 'Inter', 'sans-serif'],
         body: ['Inter', 'sans-serif'],
-        price: ['Montserrat', 'sans-serif'],
+        price: ['"JetBrains Mono"', 'monospace'],
+        mono: ['"JetBrains Mono"', 'monospace'],
         serif: ['"Playfair Display"', 'serif'],
       },
-
-      borderRadius: {
-        xl: '12px',
-        '2xl': '16px',
-        '3xl': '24px',
-      },
-
       boxShadow: {
-        glow: '0 0 40px rgba(59,130,246,0.25)',
-        card: '0 8px 30px rgba(0,0,0,.08)',
-        hover: '0 12px 40px rgba(0,0,0,.12)',
+        glow: '0 0 28px rgba(163, 28, 27, 0.28)',
+        brutal: '4px 4px 0 #070707',
+        'brutal-forest': '4px 4px 0 #2D493B',
+        'brutal-crimson': '4px 4px 0 #A31C1B',
       },
-
-      backdropBlur: {
-        xs: '2px',
-      },
-
       keyframes: {
         marquee: {
           '0%': { transform: 'translateX(0)' },
@@ -67,16 +65,14 @@ export default {
         },
         floatY: {
           '0%,100%': { transform: 'translateY(0)' },
-          '50%': { transform: 'translateY(-14px)' },
+          '50%': { transform: 'translateY(-8px)' },
         },
       },
-
       animation: {
-        marquee: 'marquee 22s linear infinite',
+        marquee: 'marquee 26s linear infinite',
         floatY: 'floatY 6s ease-in-out infinite',
       },
     },
   },
-
   plugins: [],
 };

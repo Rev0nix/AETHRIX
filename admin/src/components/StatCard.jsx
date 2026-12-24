@@ -1,8 +1,20 @@
-const StatCard = ({ label, value, change }) => (
-  <div className="bg-base-900 border border-white/5 p-6">
-    <div className="text-[10px] tracking-[0.2em] uppercase text-white/30 mb-3">{label}</div>
-    <div className="font-display text-4xl mb-1">{value}</div>
-    {change && <div className="text-xs text-green-400/70">{change}</div>}
+const StatCard = ({ label, value, change, accent = 'forest' }) => (
+  <div className="sym-panel-gloss sym-corner-marks p-5 sm:p-6 min-w-0">
+    <div className="font-mono text-[10px] tracking-[0.2em] uppercase text-sym-muted mb-2.5 truncate">
+      {label}
+    </div>
+    <div
+      className={`font-display text-4xl sm:text-5xl leading-none truncate ${
+        accent === 'crimson' ? 'text-[#f08b8a]' : 'text-sym-ink'
+      }`}
+    >
+      {value}
+    </div>
+    {change && (
+      <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7cc09e] mt-2">
+        {change}
+      </div>
+    )}
   </div>
 );
 

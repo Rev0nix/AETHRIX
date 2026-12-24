@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import Topbar from '../components/Topbar';
 import StatCard from '../components/StatCard';
+import SymbioteToggle from '../components/SymbioteToggle';
 import { adminService } from '../services/adminService';
 
 const Customers = () => {
   const [users, setUsers] = useState([]);
   const [error, setError] = useState('');
+  const [togglingId, setTogglingId] = useState('');
 
   const load = useCallback(() => {
     adminService
@@ -19,61 +21,88 @@ const Customers = () => {
   }, [load]);
 
   const toggleActive = async (u) => {
+    const uid = u._id || u.id;
+    if (togglingId) return;
+    setTogglingId(uid);
     try {
-      await adminService.updateUser(u._id || u.id, { isActive: !u.isActive });
+      await adminService.updateUser(uid, { isActive: !u.isActive });
       load();
     } catch (err) {
       alert(err.message || 'Could not update user status');
+    } finally {
+      setTogglingId('');
     }
   };
 
   return (
     <div>
-      <Topbar title="Customers" />
+      <Topbar title="Customers" subtitle="User Directory" />
 
-      {error && <p className="text-sm text-red-400 mb-6">{error}</p>}
+      {error && (
+        <div className="sym-badge sym-badge-crimson py-2 px-3 mb-6 normal-case tracking-normal text-xs">
+          {error}
+        </div>
+      )}
 
-      <div className="grid grid-cols-3 gap-4 mb-10">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         <StatCard label="Total Customers" value={users.filter((u) => u.role === 'customer').length} />
-        <StatCard label="Active" value={users.filter((u) => u.isActive !== false).length} />
-        <StatCard label="Admins" value={users.filter((u) => u.role === 'admin').length} />
+        <StatCard label="Active Accounts" value={users.filter((u) => u.isActive !== false).length} />
+        <StatCard label="Admins" value={users.filter((u) => u.role === 'admin').length} accent="crimson" />
       </div>
 
-      <div className="bg-base-900 border border-white/5">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-[10px] tracking-[0.15em] uppercase text-white/25 border-b border-white/5">
-              <th className="text-left py-3 px-6">Name</th>
-              <th className="text-left py-3 px-6">Email</th>
-              <th className="text-left py-3 px-6">Role</th>
-              <th className="text-left py-3 px-6">Joined</th>
-              <th className="text-left py-3 px-6">Status</th>
-              <th className="text-left py-3 px-6">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u._id} className="border-b border-white/[0.03]">
-                <td className="py-3 px-6">{u.name}</td>
-                <td className="py-3 px-6 text-white/50">{u.email}</td>
-                <td className="py-3 px-6 capitalize">{u.role}</td>
-                <td className="py-3 px-6 text-white/40">
-                  {u.createdAt ? new Date(u.createdAt._seconds ? u.createdAt._seconds * 1000 : u.createdAt).toLocaleDateString('en-IN') : '—'}
-                </td>
-                <td className="py-3 px-6">
-                  <span className={`text-[10px] uppercase px-2.5 py-1 rounded ${u.isActive !== false ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
-                    {u.isActive !== false ? 'Active' : 'Disabled'}
-                  </span>
-                </td>
-                <td className="py-3 px-6">
-                  <button type="button" onClick={() => toggleActive(u)} className="text-xs text-accent-glow">
-                    {u.isActive !== false ? 'Disable' : 'Enable'}
-                  </button>
-                </td>
+      <div className="sym-panel overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="sym-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Joined</th>
+                <th>Status</th>
+                <th>Account Access</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {users.map((u) => {
+                const uid = u._id || u.id;
+                const active = u.isActive !== false;
+                return (
+                  <tr key={uid}>
+                    <td className="font-semibold text-sym-ink">{u.name}</td>
+                    <td className="font-mono text-xs text-sym-muted">{u.email}</td>
+                    <td>
+                      <span className={`sym-badge ${u.role === 'admin' ? 'sym-badge-crimson' : 'sym-badge-neutral'}`}>
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="font-mono text-xs text-sym-dim whitespace-nowrap">
+                      {u.createdAt
+                        ? new Date(u.createdAt._seconds ? u.createdAt._seconds * 1000 : u.createdAt).toLocaleDateString('en-IN')
+                        : '—'}
+                    </td>
+                    <td>
+                      <span className={`sym-badge ${active ? 'sym-badge-forest' : 'sym-badge-crimson'}`}>
+                        {active ? 'Active' : 'Disabled'}
+                      </span>
+                    </td>
+                    <td>
+                      <SymbioteToggle
+                        size="sm"
+                        checked={active}
+                        disabled={togglingId === uid}
+                        onChange={() => toggleActive(u)}
+                        ariaLabel={`Toggle account status for ${u.name || u.email}`}
+                        onLabel="ON"
+                        offLabel="OFF"
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

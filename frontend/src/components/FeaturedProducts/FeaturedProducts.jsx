@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { productService } from '../../services/productService';
 import ProductCard from '../ProductCard/ProductCard';
 import Loader from '../Loader/Loader';
-import { Link } from "react-router-dom";
 
 const FeaturedProducts = () => {
   const [products, setProducts] = useState([]);
@@ -18,68 +18,42 @@ const FeaturedProducts = () => {
   }, []);
 
   return (
-    <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-10">
-      <div className="text-center mb-10 sm:mb-16">
-        <div className="eyebrow mb-4">✦ Hand-Picked</div>
-        <div className="eyebrow mb-4">
-          ✦ Premium Collection
+    <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-10 bg-sym-void border-b border-white/15">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10 sm:mb-14 border-b border-white/15 pb-6">
+          <div>
+            <div className="eyebrow mb-2">Index 02 / Featured</div>
+            <h2 className="section-title">Featured Drops</h2>
+          </div>
+          <Link to="/shop" className="btn-outline self-start md:self-auto">
+            View All Products →
+          </Link>
         </div>
 
-        <h2 className="section-title">
-          Featured Products
-        </h2>
-
-        <p className="
-  text-sm
-  sm:text-base
-  lg:text-lg
-  text-white/60
-  mt-4
-  sm:mt-5
-  max-w-2xl
-  mx-auto
-  leading-7
-  sm:leading-8
-  px-2
-">
-          Discover our handpicked premium collection, carefully selected for exceptional quality, style, and value.
-        </p>
-      </div>
-
-      {loading ? (
-        <Loader />
-      ) : (
-        <>
+        {loading ? (
+          <Loader />
+        ) : products.length === 0 ? (
+          <div className="sym-panel p-12 text-center">
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-sym-muted">
+              No featured products flagged yet.
+            </p>
+          </div>
+        ) : (
           <motion.div
             initial="hidden"
             whileInView="show"
             viewport={{ once: true }}
             variants={{
               hidden: {},
-              show: {
-                transition: {
-                  staggerChildren: 0.12,
-                },
-              },
+              show: { transition: { staggerChildren: 0.08 } },
             }}
-            className="
-  max-w-7xl
-  mx-auto
-  grid
-  grid-cols-2
-  sm:grid-cols-2
-  md:grid-cols-3
-  lg:grid-cols-4
-  gap-3
-  sm:gap-5
-  lg:gap-8
-"
+            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6"
           >
             {products.map((p) => (
               <motion.div
                 key={p._id}
                 variants={{
-                  hidden: { opacity: 0, y: 24 },
+                  hidden: { opacity: 0, y: 20 },
                   show: { opacity: 1, y: 0 },
                 }}
               >
@@ -87,16 +61,8 @@ const FeaturedProducts = () => {
               </motion.div>
             ))}
           </motion.div>
-
-          <div className="mt-14 text-center">
-            <Link to="/shop"
-              className="inline-flex items-center px-8 py-3 border border-brand-gold text-brand-gold rounded-lg font-semibold hover:bg-brand-gold hover:text-black transition-all duration-300"
-            >
-              View All Products →
-            </Link>
-          </div>
-        </>
-      )}
+        )}
+      </div>
     </section>
   );
 };

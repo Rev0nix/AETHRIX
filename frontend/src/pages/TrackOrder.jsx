@@ -32,39 +32,44 @@ const TrackOrder = () => {
   }, []);
 
   return (
-    <div className="max-w-xl mx-auto px-6 py-20">
-      <div className="text-center mb-12">
-        <div className="eyebrow mb-4">✦ Order Status</div>
+    <div className="max-w-xl mx-auto px-4 sm:px-6 py-20">
+      <div className="text-center mb-10">
+        <div className="eyebrow mb-3">Order Status</div>
         <h1 className="section-title">Track Order</h1>
       </div>
 
-      <form onSubmit={handleTrack} className="flex gap-3 mb-10">
+      <form onSubmit={handleTrack} className="flex flex-col sm:flex-row gap-3 mb-10">
         <input
           value={orderNumber}
+          aria-label="Order number"
           onChange={(e) => setOrderNumber(e.target.value)}
-          placeholder="Enter order number (e.g. AX2026-1A2B3C)"
-          className="flex-1 bg-white/5 border border-white/10 px-4 py-3.5 text-sm outline-none focus:border-accent"
+          placeholder="AX2026-1A2B3C"
+          className="sym-input font-mono uppercase"
         />
-        <button type="submit" disabled={loading} className="btn-primary disabled:opacity-50">
-          {loading ? 'Tracking...' : 'Track'}
+        <button type="submit" disabled={loading} className="btn-primary shrink-0">
+          {loading ? 'Tracking...' : 'Track →'}
         </button>
       </form>
 
-      {error && <p className="text-center text-red-400 text-sm mb-8">{error}</p>}
+      {error && <p className="text-center text-sym-crimson font-mono text-xs mb-8">{error}</p>}
 
       {order && (
-        <div className="bg-base-900 border border-white/10 p-8">
-          <div className="flex justify-between items-center mb-8">
+        <div className="sym-panel-gloss sym-corner-marks p-7 sm:p-8">
+          <div className="flex justify-between items-start gap-4 mb-8 pb-5 border-b border-white/15">
             <div>
-              <div className="font-display text-2xl tracking-wider">{order.orderNumber}</div>
-              <div className="text-xs text-white/35 mt-1">Placed {new Date(order.createdAt).toLocaleDateString('en-IN')}</div>
+              <div className="font-mono text-xl font-bold text-sym-ink">{order.orderNumber}</div>
+              <div className="font-mono text-[11px] text-sym-muted mt-1">
+                Placed {new Date(order.createdAt).toLocaleDateString('en-IN')}
+              </div>
               {(order.courier || order.trackingNumber) && (
-                <div className="text-xs text-white/50 mt-1">
+                <div className="font-mono text-[11px] text-[#7cc09e] mt-1">
                   {order.courier ? `${order.courier} · ` : ''}{order.trackingNumber || ''}
                 </div>
               )}
             </div>
-            <div className="text-lg font-bold">₹{order.totalPrice?.toLocaleString('en-IN')}</div>
+            <div className="font-mono text-lg font-bold text-[#7cc09e]">
+              ₹{Number(order.totalPrice || 0).toLocaleString('en-IN')}
+            </div>
           </div>
           <OrderTrackingTimeline steps={order.trackingSteps} />
         </div>

@@ -3,13 +3,16 @@ import { trustedBrands } from '../../data/staticContent';
 const TrustedBrands = () => {
   const doubled = [...trustedBrands, ...trustedBrands];
   return (
-    <section className="py-16 border-y border-white/5 overflow-hidden">
-      <div className="text-center mb-10">
-        <div className="eyebrow">✦ Trusted By Fans Of</div>
+    <section className="py-12 bg-sym-void border-b border-white/15 overflow-hidden">
+      <div className="text-center mb-8">
+        <span className="eyebrow">Trusted By Fans Of</span>
       </div>
-      <div className="flex gap-16 whitespace-nowrap animate-marquee w-max opacity-50">
+      <div className="flex gap-16 whitespace-nowrap animate-marquee w-max">
         {doubled.map((brand, i) => (
-          <span key={i} className="font-display text-3xl tracking-widest text-white/60">
+          <span
+            key={i}
+            className="font-display text-3xl sm:text-4xl tracking-[0.16em] text-sym-ink/35 hover:text-[#7cc09e] transition-colors"
+          >
             {brand}
           </span>
         ))}

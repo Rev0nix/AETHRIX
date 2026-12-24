@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { useWishlist } from '../hooks/useWishlist';
+import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../hooks/useCart';
 import { authService } from '../services/authService';
 import { orderService } from '../services/orderService';
+import SymbioteToggle from '../components/ui/SymbioteToggle/SymbioteToggle';
 
 const TABS = ['overview', 'orders', 'wishlist', 'addresses', 'settings'];
 
@@ -89,38 +90,46 @@ const Profile = () => {
   const addresses = Array.isArray(user?.addresses) ? user.addresses : [];
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-[220px_1fr] gap-10">
-      <aside className="bg-base-900 border border-white/10 p-7 h-fit">
-        <div className="w-[72px] h-[72px] rounded-full bg-gradient-to-br from-base-600 to-accent-dim flex items-center justify-center text-xl font-bold mx-auto mb-4">
-          {initials}
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-12 grid grid-cols-1 md:grid-cols-[240px_1fr] gap-8">
+      <aside className="sym-panel p-6 h-fit">
+        <div className="w-[72px] h-[72px] bg-sym-forest border-2 border-sym-crimson flex items-center justify-center font-display text-3xl tracking-wider text-sym-ink mx-auto mb-4">
+          {initials || 'AX'}
         </div>
-        <div className="text-center font-display text-2xl tracking-wider mb-1">{user?.name}</div>
-        <div className="text-center text-xs text-white/35 mb-6">{user?.email}</div>
-        <nav className="flex flex-col gap-1">
+        <div className="text-center font-display text-2xl tracking-wider mb-1 truncate">{user?.name}</div>
+        <div className="text-center font-mono text-[10px] text-sym-muted mb-6 truncate">{user?.email}</div>
+        <nav className="flex flex-col gap-1 border-t border-white/10 pt-4">
           {TABS.map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setSearchParams({ tab: t })}
-              className={`text-left text-sm px-3 py-2.5 capitalize transition-colors border-l-2 ${
-                tab === t ? 'text-white border-accent bg-white/5' : 'text-white/40 border-transparent hover:text-white/70'
+              className={`text-left font-mono text-[11px] uppercase tracking-[0.14em] px-3 py-2.5 transition-colors border-l-2 ${
+                tab === t
+                  ? 'text-sym-ink border-sym-crimson bg-sym-forest/30 font-bold'
+                  : 'text-sym-muted border-transparent hover:text-sym-ink hover:bg-white/5'
               }`}
             >
               {t}
             </button>
           ))}
-          <button type="button" onClick={logout} className="text-left text-sm px-3 py-2.5 text-red-400/70 hover:text-red-400 mt-4">
+          <button
+            type="button"
+            onClick={logout}
+            className="text-left font-mono text-[11px] uppercase tracking-[0.14em] px-3 py-2.5 text-sym-crimson hover:bg-sym-crimson/15 mt-4 border-t border-white/10 pt-4"
+          >
             Sign Out
           </button>
         </nav>
       </aside>
 
-      <div className="bg-base-900 border border-white/10 p-8">
+      <div className="sym-panel-gloss sym-corner-marks p-6 sm:p-8 min-w-0">
         {tab === 'overview' && (
           <div>
             <div className="eyebrow mb-2">My Account</div>
-            <h2 className="font-display text-4xl tracking-wider mb-8">Welcome, {user?.name?.split(' ')[0]}</h2>
-            <div className="grid grid-cols-3 gap-px bg-white/5 border border-white/5">
+            <h1 className="font-display text-4xl sm:text-5xl tracking-wider mb-8">
+              Welcome, {user?.name?.split(' ')[0]}
+            </h1>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-white/15 border border-white/15">
               <Stat value={itemCount} label="Bag Items" />
               <Stat value={validWishlist.length} label="Wishlisted" />
               <Stat value={orders.length} label="Orders" />
@@ -133,24 +142,28 @@ const Profile = () => {
             <div className="eyebrow mb-2">Order History</div>
             <h2 className="font-display text-4xl tracking-wider mb-8">My Orders</h2>
             {orders.length === 0 ? (
-              <div className="text-center py-16 text-white/30">
-                <p className="text-sm mb-4">No orders yet</p>
+              <div className="text-center py-14 text-sym-muted">
+                <p className="text-sm mb-5">No orders yet</p>
                 <Link to="/shop" className="btn-primary">Shop Now</Link>
               </div>
             ) : (
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3">
                 {orders.map((o) => (
                   <Link
                     to={`/orders/${o._id}`}
                     key={o._id}
-                    className="border border-white/10 p-5 flex justify-between items-center flex-wrap gap-3 hover:border-accent transition"
+                    className="sym-panel p-5 flex justify-between items-center flex-wrap gap-3 hover:border-sym-forest transition-colors"
                   >
                     <div>
-                      <div className="font-semibold text-sm">{o.orderNumber}</div>
-                      <div className="text-xs text-white/35 mt-1">{new Date(o.createdAt).toLocaleDateString('en-IN')}</div>
+                      <div className="font-mono font-bold text-sm">{o.orderNumber}</div>
+                      <div className="font-mono text-[11px] text-sym-muted mt-1">
+                        {new Date(o.createdAt).toLocaleDateString('en-IN')}
+                      </div>
                     </div>
-                    <div className="text-sm font-bold">₹{o.totalPrice.toLocaleString('en-IN')}</div>
-                    <span className="text-[10px] uppercase tracking-wider bg-accent/15 text-accent-glow px-3 py-1.5 rounded">
+                    <div className="font-mono text-sm font-bold text-[#7cc09e]">
+                      ₹{Number(o.totalPrice || 0).toLocaleString('en-IN')}
+                    </div>
+                    <span className={`sym-badge ${o.status === 'cancelled' ? 'sym-badge-crimson' : 'sym-badge-forest'}`}>
                       {o.status.replace('_', ' ')}
                     </span>
                   </Link>
@@ -165,30 +178,29 @@ const Profile = () => {
             <div className="eyebrow mb-2">Saved Items</div>
             <h2 className="font-display text-4xl tracking-wider mb-8">Wishlist</h2>
             {validWishlist.length === 0 ? (
-              <p className="text-sm text-white/30">Nothing wishlisted yet.</p>
+              <p className="text-sm text-sym-muted">Nothing wishlisted yet.</p>
             ) : (
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3">
                 {validWishlist.map((item) => (
-                  <div key={item._id || item.product._id} className="flex items-center gap-4 border-b border-white/5 pb-4">
-                    <div className="w-14 h-[70px] bg-white/5 rounded overflow-hidden shrink-0">
+                  <div key={item._id || item.product._id} className="flex items-center gap-4 border-b border-white/10 pb-4">
+                    <div className="w-14 h-[68px] bg-sym-ink border border-white/15 overflow-hidden shrink-0">
                       {item.product.images?.[0]?.url && (
                         <img
                           src={item.product.images[0].url}
                           alt={item.product.name}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain p-1"
                         />
                       )}
                     </div>
-
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <Link
                         to={`/product/${item.product.slug || item.product._id}`}
-                        className="text-sm font-medium hover:text-brand-gold"
+                        className="text-sm font-semibold hover:text-[#7cc09e] truncate block"
                       >
                         {item.product.name}
                       </Link>
-                      <div className="text-sm text-white/40">
-                        ₹{item.product.price?.toLocaleString("en-IN")}
+                      <div className="font-mono text-sm text-[#7cc09e] mt-1">
+                        ₹{Number(item.product.price || 0).toLocaleString('en-IN')}
                       </div>
                     </div>
                   </div>
@@ -208,102 +220,115 @@ const Profile = () => {
                 {addresses.map((addr, idx) => {
                   const addrId = addr.id || addr._id;
                   return (
-                  <div key={addrId || idx} className="border border-white/10 p-4 rounded-xl bg-white/[0.02]">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-xs uppercase tracking-wider text-brand-gold font-semibold">
-                        {addr.label || 'Home'} {addr.isDefault ? '· Default' : ''}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteAddress(addrId)}
-                        className="text-xs text-red-400 hover:underline"
-                      >
-                        Delete
-                      </button>
+                    <div key={addrId || idx} className="sym-panel p-4">
+                      <div className="flex justify-between items-center mb-2 gap-2">
+                        <span className={`sym-badge ${addr.isDefault ? 'sym-badge-forest' : 'sym-badge-neutral'}`}>
+                          {addr.label || 'Home'} {addr.isDefault ? '· Default' : ''}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAddress(addrId)}
+                          className="font-mono text-[10px] uppercase tracking-wider text-sym-crimson hover:underline"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                      <p className="font-semibold text-sm">{addr.fullName}</p>
+                      <p className="text-xs text-sym-muted mt-1">{addr.phone}</p>
+                      <p className="text-xs text-sym-muted mt-1">
+                        {addr.line1}{addr.line2 ? `, ${addr.line2}` : ''}
+                      </p>
+                      <p className="text-xs text-sym-muted">
+                        {addr.city}, {addr.state} - {addr.pincode}
+                      </p>
                     </div>
-                    <p className="font-medium text-sm">{addr.fullName}</p>
-                    <p className="text-xs text-white/55 mt-1">{addr.phone}</p>
-                    <p className="text-xs text-white/55 mt-1">
-                      {addr.line1}{addr.line2 ? `, ${addr.line2}` : ''}
-                    </p>
-                    <p className="text-xs text-white/55">
-                      {addr.city}, {addr.state} - {addr.pincode}
-                    </p>
-                  </div>
                   );
                 })}
               </div>
             )}
 
-            <form onSubmit={handleAddAddress} className="max-w-lg space-y-3 border-t border-white/10 pt-6">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-white/60 mb-3">Add New Address</h3>
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleAddAddress} className="max-w-lg space-y-3 border-t border-white/15 pt-6">
+              <h3 className="font-mono text-xs uppercase tracking-[0.2em] text-[#7cc09e] font-bold mb-4">
+                Add New Address
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
-                  placeholder="Label (e.g. Home, Office)"
+                  placeholder="Label (Home, Office)"
+                  aria-label="Address label"
                   value={addressForm.label}
                   onChange={(e) => setAddressForm((f) => ({ ...f, label: e.target.value }))}
-                  className="bg-white/5 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-accent"
+                  className="sym-input"
                 />
                 <input
                   required
                   placeholder="Full Name"
+                  aria-label="Full name"
                   value={addressForm.fullName}
                   onChange={(e) => setAddressForm((f) => ({ ...f, fullName: e.target.value }))}
-                  className="bg-white/5 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-accent"
+                  className="sym-input"
                 />
               </div>
               <input
                 required
                 placeholder="Phone Number"
+                aria-label="Phone number"
                 value={addressForm.phone}
                 onChange={(e) => setAddressForm((f) => ({ ...f, phone: e.target.value }))}
-                className="w-full bg-white/5 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-accent"
+                className="sym-input"
               />
               <input
                 required
                 placeholder="Address Line 1"
+                aria-label="Address line 1"
                 value={addressForm.line1}
                 onChange={(e) => setAddressForm((f) => ({ ...f, line1: e.target.value }))}
-                className="w-full bg-white/5 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-accent"
+                className="sym-input"
               />
               <input
                 placeholder="Address Line 2 (Optional)"
+                aria-label="Address line 2"
                 value={addressForm.line2}
                 onChange={(e) => setAddressForm((f) => ({ ...f, line2: e.target.value }))}
-                className="w-full bg-white/5 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-accent"
+                className="sym-input"
               />
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
                   required
                   placeholder="City"
+                  aria-label="City"
                   value={addressForm.city}
                   onChange={(e) => setAddressForm((f) => ({ ...f, city: e.target.value }))}
-                  className="bg-white/5 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-accent"
+                  className="sym-input"
                 />
                 <input
                   required
                   placeholder="State"
+                  aria-label="State"
                   value={addressForm.state}
                   onChange={(e) => setAddressForm((f) => ({ ...f, state: e.target.value }))}
-                  className="bg-white/5 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-accent"
+                  className="sym-input"
                 />
                 <input
                   required
                   placeholder="Pincode"
+                  aria-label="Pincode"
                   value={addressForm.pincode}
                   onChange={(e) => setAddressForm((f) => ({ ...f, pincode: e.target.value }))}
-                  className="bg-white/5 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-accent"
+                  className="sym-input"
                 />
               </div>
-              <label className="flex items-center gap-2 text-xs text-white/60">
-                <input
-                  type="checkbox"
+
+              <div className="pt-2 pb-1">
+                <SymbioteToggle
+                  id="addr-default-toggle"
                   checked={addressForm.isDefault}
-                  onChange={(e) => setAddressForm((f) => ({ ...f, isDefault: e.target.checked }))}
+                  onChange={(next) => setAddressForm((f) => ({ ...f, isDefault: next }))}
+                  label="Set as default address"
+                  size="sm"
                 />
-                Set as default address
-              </label>
-              <button type="submit" disabled={addingAddress} className="btn-primary">
+              </div>
+
+              <button type="submit" disabled={addingAddress} className="btn-primary mt-2">
                 {addingAddress ? 'Saving...' : 'Save Address →'}
               </button>
             </form>
@@ -316,19 +341,21 @@ const Profile = () => {
             <h2 className="font-display text-4xl tracking-wider mb-8">Settings</h2>
             <form onSubmit={handleSettingsSave} className="max-w-sm">
               <div className="mb-4">
-                <label className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">Full Name</label>
+                <label className="sym-label" htmlFor="profile-name">Full Name</label>
                 <input
+                  id="profile-name"
                   value={settingsForm.name}
                   onChange={(e) => setSettingsForm((f) => ({ ...f, name: e.target.value }))}
-                  className="w-full bg-white/5 border border-white/10 px-4 py-3 text-sm outline-none focus:border-accent"
+                  className="sym-input"
                 />
               </div>
-              <div className="mb-4">
-                <label className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">Phone</label>
+              <div className="mb-6">
+                <label className="sym-label" htmlFor="profile-phone">Phone</label>
                 <input
+                  id="profile-phone"
                   value={settingsForm.phone}
                   onChange={(e) => setSettingsForm((f) => ({ ...f, phone: e.target.value }))}
-                  className="w-full bg-white/5 border border-white/10 px-4 py-3 text-sm outline-none focus:border-accent"
+                  className="sym-input"
                 />
               </div>
               <button type="submit" className="btn-primary">
@@ -343,9 +370,9 @@ const Profile = () => {
 };
 
 const Stat = ({ value, label }) => (
-  <div className="bg-base-900 p-7 text-center">
-    <div className="font-display text-5xl mb-1">{value}</div>
-    <div className="text-xs tracking-wider uppercase text-white/40">{label}</div>
+  <div className="bg-sym-void p-7 text-center">
+    <div className="font-display text-5xl text-[#7cc09e] mb-1">{value}</div>
+    <div className="font-mono text-[10px] tracking-[0.2em] uppercase text-sym-muted">{label}</div>
   </div>
 );
 

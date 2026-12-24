@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { TbTruckDelivery, TbRotate, TbShieldLock, TbArrowUpRight } from 'react-icons/tb';
 import { productService } from '../../services/productService';
 
 const Hero = () => {
@@ -20,321 +21,196 @@ const Hero = () => {
         setLoadingProducts(false);
       }
     };
-
     fetchProducts();
   }, []);
 
   const getProductImage = (product) => {
     if (product.image) return product.image;
     if (product.imageUrl) return product.imageUrl;
-
     if (Array.isArray(product.images) && product.images.length > 0) {
       const firstImage = product.images[0];
-
-      if (typeof firstImage === 'string') {
-        return firstImage;
-      }
-
+      if (typeof firstImage === 'string') return firstImage;
       return firstImage?.url || firstImage?.src || '';
     }
-
     return '';
   };
 
   return (
-    <section
-      className="relative min-h-screen flex items-center justify-center overflow-hidden"
-      style={{
-        background: "var(--aethrix-bg)",
-        color: "var(--aethrix-text)",
-      }}
-    >
-      {/* =====================================================
-    AETHRIX PREMIUM BACKGROUND
-    ===================================================== */}
-
-      <div
-        className="absolute inset-0"
-        style={{
-          background: "var(--aethrix-bg)",
-        }}
-      />
-
-      {/* Soft luxury gradient */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: `
-      radial-gradient(
-        ellipse 55% 45% at 50% 38%,
-        rgba(212, 175, 55, 0.075),
-        transparent 70%
-      ),
-      radial-gradient(
-        ellipse 35% 40% at 15% 80%,
-        rgba(255, 255, 255, 0.025),
-        transparent 70%
-      ),
-      radial-gradient(
-        ellipse 35% 40% at 85% 20%,
-        rgba(212, 175, 55, 0.035),
-        transparent 70%
-      ),
-      linear-gradient(
-        135deg,
-        #05060a 0%,
-        #090b12 50%,
-        #05060a 100%
-      )
-    `,
-        }}
-      />
-
-      {/* Extremely subtle premium texture */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-[0.025]"
-        style={{
-          backgroundImage: `
-      linear-gradient(
-        90deg,
-        rgba(255,255,255,0.7) 1px,
-        transparent 1px
-      ),
-      linear-gradient(
-        rgba(255,255,255,0.7) 1px,
-        transparent 1px
-      )
-    `,
-          backgroundSize: '100px 100px',
-          maskImage:
-            'linear-gradient(to bottom, transparent, black 30%, black 70%, transparent)',
-          WebkitMaskImage:
-            'linear-gradient(to bottom, transparent, black 30%, black 70%, transparent)',
-        }}
-      />
-
-      {/* Soft center glow */}
-      <div
-        className="
-    absolute
-    left-1/2
-    top-[38%]
-    -translate-x-1/2
-    -translate-y-1/2
-    w-[520px]
-    h-[260px]
-    rounded-full
-    bg-brand-gold/[0.035]
-    blur-[110px]
-    pointer-events-none
-  "
-      />
-
-      <motion.div
-        initial={{ opacity: 0, y: 36 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, ease: 'easeOut' }}
-        className="relative z-10 w-full text-center px-4 sm:px-6 pt-12 sm:pt-16 md:pt-20 pb-16"
+    <section className="relative overflow-hidden bg-sym-charcoal sym-grid-bg border-b-2 border-white/15">
+      {/* Subtle organic Symbiote tendril SVG accents */}
+      <svg
+        className="sym-tendril-drift pointer-events-none absolute -top-12 -right-24 w-[520px] h-[520px] opacity-40"
+        viewBox="0 0 500 500"
+        fill="none"
+        aria-hidden="true"
       >
+        <path
+          d="M480 40C380 80 340 160 280 210C220 260 150 240 80 310"
+          stroke="#2D493B"
+          strokeWidth="22"
+          strokeLinecap="round"
+        />
+        <path
+          d="M490 130C410 170 365 245 290 295C215 345 190 405 140 460"
+          stroke="#A31C1B"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeOpacity="0.8"
+        />
+        <path
+          d="M440 0C360 100 320 130 250 185C180 240 140 310 60 390"
+          stroke="#0d0d0d"
+          strokeWidth="14"
+          strokeLinecap="round"
+        />
+      </svg>
 
-        <div className="eyebrow mb-6">✦</div>
-
-        <h1
-          className="
-    font-heading
-    text-[58px]
-    sm:text-[72px]
-    md:text-[120px]
-    lg:text-[180px]
-    leading-[0.9]
-    tracking-[0.02em]
-    md:tracking-[0.06em]
-    lg:tracking-[0.1em]
-    whitespace-nowrap
-    bg-gradient-to-b
-    from-white
-    via-white
-    to-white/25
-    bg-clip-text
-    text-transparent
-  "
-        >
-          AETHRIX
-        </h1>
-
-        <p className="font-body italic text-base sm:text-lg md:text-2xl text-white/50 tracking-wide mt-4 mb-4">
-          Luxury Redefined
-        </p>
-
-        <p className="text-sm sm:text-base text-white/40 max-w-md mx-auto leading-6 sm:leading-7 mb-8 sm:mb-10 px-4">
-          ✦Curated for those who expect more✦
-        </p>
-
-        {/* Buttons */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center px-4">
-          <Link
-            to="/shop"
-            className="btn-primary w-full sm:w-auto min-w-[220px] text-center"
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-12 sm:pt-16 pb-16 sm:pb-24">
+        {/* Asymmetric brutalist top grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.75fr] gap-8 lg:gap-12 items-end border-b border-white/15 pb-12 sm:pb-16">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           >
-            Shop Now
-          </Link>
+            <div className="flex items-center gap-3 mb-5">
+              <span className="sym-badge sym-badge-crimson">DROP SYSTEM</span>
+              <span className="eyebrow">Multi-Category Commerce</span>
+            </div>
 
-          <Link
-            to="/about"
-            className="btn-outline w-full sm:w-auto min-w-[220px] text-center"
+            <h1 className="font-display text-[68px] sm:text-[108px] md:text-[138px] lg:text-[168px] leading-[0.84] tracking-[0.04em] text-sym-ink">
+              AETHRIX
+            </h1>
+
+            <p className="font-heading text-lg sm:text-2xl text-sym-muted mt-5 max-w-xl leading-snug">
+              Hard-edged utility. Organic precision. Electronics, apparel, smart tech, and essentials engineered for everyday dominance.
+            </p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            className="sym-panel-gloss sym-corner-marks p-6 sm:p-8"
           >
-            Explore Collection
-          </Link>
-        </div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-sym-muted mb-4">
+              Storefront Dispatch
+            </div>
 
-        {/* Features */}
-        <div className="mt-9 sm:mt-10 grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-x-6 gap-y-5 sm:gap-8 text-white/60 text-xs sm:text-sm max-w-md sm:max-w-none mx-auto">
-
-          <div className="flex items-center justify-center gap-2">
-            🚚
-            <span>Free Shipping</span>
-          </div>
-
-          <div className="flex items-center justify-center gap-2">
-            🔄
-            <span>7 Days Return</span>
-          </div>
-
-          <div className="flex items-center justify-center gap-2">
-            🔒
-            <span>Secure Payment</span>
-          </div>
-
-          <div className="flex items-center justify-center gap-2">
-            ⭐
-            <span>25K+ Happy Customers</span>
-          </div>
-
-        </div>
-
-        {/* ============================= */}
-        {/* DYNAMIC PRODUCTS */}
-        {/* ============================= */}
-
-        <div className="
-  mt-12
-  sm:mt-16
-  grid
-  grid-cols-1
-  sm:grid-cols-2
-  md:grid-cols-3
-  gap-4
-  sm:gap-6
-  max-w-5xl
-  mx-auto
-  w-full
-">
-
-          {loadingProducts ? (
-
-            // Loading state
-            [1, 2, 3].map((item) => (
-              <div
-                key={item}
-                className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md p-6 animate-pulse"
-              >
-                <div className="
-  w-full
-  h-44
-  sm:h-48
-  object-cover
-  rounded-xl
-  mb-4
-" />
-
-                <div className="h-4 w-20 bg-white/10 rounded mb-3 mx-auto" />
-
-                <div className="h-6 w-40 bg-white/10 rounded mb-3 mx-auto" />
-
-                <div className="h-5 w-24 bg-white/10 rounded mx-auto" />
-              </div>
-            ))
-
-          ) : products.length === 0 ? (
-
-            // No products
-            <div className="md:col-span-3 text-center text-white/40 py-10">
-              <p>No products available.</p>
-
-              <Link
-                to="/shop"
-                className="inline-block mt-4 btn-outline"
-              >
-                Browse Shop
+            <div className="flex flex-col sm:flex-row lg:flex-col gap-3">
+              <Link to="/shop" className="btn-primary w-full justify-between">
+                <span>Shop All Drops</span>
+                <TbArrowUpRight size={16} />
+              </Link>
+              <Link to="/shop?badge=SALE" className="btn-outline w-full justify-between">
+                <span>Live Deals</span>
+                <TbArrowUpRight size={16} />
               </Link>
             </div>
 
-          ) : (
+            <div className="grid grid-cols-3 gap-2 mt-6 pt-5 border-t border-white/10 font-mono text-[10px] uppercase tracking-[0.1em] text-sym-muted">
+              <div className="flex flex-col gap-1">
+                <TbTruckDelivery size={16} className="text-[#7cc09e]" />
+                <span>Free ₹999+</span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <TbRotate size={16} className="text-[#7cc09e]" />
+                <span>7-Day Return</span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <TbShieldLock size={16} className="text-sym-crimson" />
+                <span>Razorpay</span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
 
-            // Actual products
-            products.map((product) => {
+        {/* Live Catalog Strip */}
+        <div className="mt-10 sm:mt-12">
+          <div className="flex items-center justify-between mb-6 gap-4">
+            <div className="flex items-center gap-3">
+              <span className="w-2.5 h-2.5 bg-sym-forest border border-sym-crimson inline-block" aria-hidden="true" />
+              <span className="font-mono text-xs uppercase tracking-[0.22em] text-sym-ink font-bold">
+                Live From Catalog
+              </span>
+            </div>
+            <Link
+              to="/shop"
+              className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#7cc09e] hover:text-sym-ink border-b border-sym-forest pb-0.5 transition-colors"
+            >
+              View Full Grid →
+            </Link>
+          </div>
 
-              const image = getProductImage(product);
-
-              return (
-                <Link
-                  key={product._id}
-                  to={`/product/${product.slug || product._id}`}
-                  className="group"
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+            {loadingProducts ? (
+              [1, 2, 3].map((item) => (
+                <div
+                  key={item}
+                  className="sym-panel p-5 animate-pulse"
                 >
+                  <div className="w-full h-52 bg-sym-surface mb-4" />
+                  <div className="h-3 w-20 bg-sym-surface mb-2" />
+                  <div className="h-5 w-4/5 bg-sym-surface mb-3" />
+                  <div className="h-5 w-24 bg-sym-surface" />
+                </div>
+              ))
+            ) : products.length === 0 ? (
+              <div className="md:col-span-3 sym-panel p-10 text-center">
+                <p className="font-mono text-xs uppercase tracking-[0.18em] text-sym-muted mb-5">
+                  No active products in catalog right now.
+                </p>
+                <Link to="/shop" className="btn-outline">
+                  Browse Shop
+                </Link>
+              </div>
+            ) : (
+              products.map((product, index) => {
+                const image = getProductImage(product);
+                return (
+                  <Link
+                    key={product._id}
+                    to={`/product/${product.slug || product._id}`}
+                    className="group sym-panel-gloss sym-hover-brutal flex flex-col p-4"
+                  >
+                    <div className="flex items-center justify-between mb-3 font-mono text-[10px] uppercase tracking-[0.16em] text-sym-muted">
+                      <span>0{index + 1} / {product.brand || 'AETHRIX'}</span>
+                      {product.badge && (
+                        <span className="sym-badge sym-badge-crimson">{product.badge}</span>
+                      )}
+                    </div>
 
-                  <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md p-6 hover:border-brand-gold transition-all duration-300 hover:-translate-y-2">
-
-                    {/* Product image */}
-                    <div className="w-full h-48 rounded-xl mb-4 overflow-hidden bg-white/5 flex items-center justify-center">
-
+                    <div className="w-full h-52 mb-4 overflow-hidden bg-sym-ink/95 border border-white/10 flex items-center justify-center">
                       {image ? (
                         <img
                           src={image}
                           alt={product.name || 'Product'}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          className="w-full h-full object-contain p-3 transition-transform duration-500 group-hover:scale-105"
                         />
                       ) : (
-                        <div className="text-white/20 text-sm">
-                          No Image
-                        </div>
+                        <span className="font-mono text-xs text-neutral-500 uppercase">No Image</span>
                       )}
-
                     </div>
 
-                    {/* Brand */}
-                    <p className="text-white/50 text-sm">
-                      {product.brand || 'AETHRIX'}
-                    </p>
-
-                    {/* Product name */}
-                    <h3 className="text-white text-xl font-semibold mt-2 line-clamp-2">
+                    <h3 className="font-heading text-base sm:text-lg font-bold text-sym-ink line-clamp-2 group-hover:text-[#7cc09e] transition-colors">
                       {product.name}
                     </h3>
 
-                    {/* Price */}
-                    <p className="text-brand-gold font-bold mt-3">
-                      ₹{Number(product.price || 0).toLocaleString('en-IN')}
-                    </p>
-
-                  </div>
-
-                </Link>
-              );
-            })
-
-          )}
-
+                    <div className="mt-auto pt-3 flex items-center justify-between border-t border-white/10">
+                      <span className="font-mono text-lg font-bold text-sym-ink">
+                        ₹{Number(product.price || 0).toLocaleString('en-IN')}
+                      </span>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#7cc09e] group-hover:text-sym-crimson transition-colors">
+                        Inspect →
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })
+            )}
+          </div>
         </div>
-
-      </motion.div>
-
-      {/* Scroll indicator */}
-      <div className="absolute bottom-9 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-white/25 text-[10px] tracking-[0.25em] uppercase">
-        <div className="w-px h-12 bg-gradient-to-b from-transparent to-white/30" />
-        Scroll
       </div>
-
     </section>
   );
 };

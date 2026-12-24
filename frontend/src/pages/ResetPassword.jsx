@@ -39,43 +39,52 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-6 py-16">
-      <div className="bg-base-900 border border-white/10 p-10 w-full max-w-sm">
-        <h1 className="font-display text-4xl tracking-wider mb-2">NEW PASSWORD</h1>
-        <p className="text-sm text-white/35 mb-8">Choose a strong new password.</p>
+    <div className="min-h-[80vh] flex items-center justify-center px-4 sm:px-6 py-16 sym-grid-bg">
+      <div className="sym-panel-gloss sym-corner-marks shadow-[6px_6px_0_#2D493B] p-8 sm:p-10 w-full max-w-sm">
+        <div className="eyebrow mb-2">Security</div>
+        <h1 className="font-display text-4xl tracking-wider mb-2">New Password</h1>
+        <p className="text-sm text-sym-muted mb-8">Choose a strong new password.</p>
 
-        {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
+        {error && (
+          <div className="sym-badge sym-badge-crimson w-full justify-start py-2 px-3 mb-5 normal-case tracking-normal text-xs">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
-            <label className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">New Password</label>
+            <label className="sym-label" htmlFor="reset-password">New Password</label>
             <input
+              id="reset-password"
               type="password"
               required
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 px-4 py-3 text-sm outline-none focus:border-accent"
+              className="sym-input"
             />
           </div>
           <div className="mb-6">
-            <label className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">Confirm Password</label>
+            <label className="sym-label" htmlFor="reset-confirm">Confirm Password</label>
             <input
+              id="reset-confirm"
               type="password"
               required
               minLength={8}
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 px-4 py-3 text-sm outline-none focus:border-accent"
+              className="sym-input"
             />
           </div>
-          <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-50">
+          <button type="submit" disabled={loading} className="btn-primary w-full">
             {loading ? 'Updating...' : 'Reset Password →'}
           </button>
         </form>
 
-        <p className="text-center text-sm text-white/30 mt-6">
-          <Link to="/login" className="text-accent-glow">Back to Sign In →</Link>
+        <p className="text-center text-sm text-sym-muted mt-7 pt-5 border-t border-white/10">
+          <Link to="/login" className="text-[#7cc09e] hover:text-sym-ink font-semibold">
+            Back to Sign In →
+          </Link>
         </p>
       </div>
     </div>

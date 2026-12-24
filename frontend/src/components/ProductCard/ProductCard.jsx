@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { TbHeart, TbHeartFilled, TbStarFilled } from 'react-icons/tb';
 import { useCart } from '../../hooks/useCart';
 import { useWishlist } from '../../context/WishlistContext';
 
@@ -45,12 +46,10 @@ const ProductCard = ({ product }) => {
   };
 
   return (
-    <div className="group h-full rounded-xl border border-white/10 bg-[#111] overflow-hidden transition-all duration-300 hover:border-brand-gold/60 hover:shadow-lg hover:shadow-brand-gold/5 flex flex-col">
-
-      {/* Product Image */}
-      <Link to={`/product/${product.slug || product._id}`} className="block">
-        <div className="relative bg-white">
-
+    <article className="group h-full sym-panel sym-hover-brutal flex flex-col overflow-hidden">
+      {/* Image Block */}
+      <Link to={`/product/${product.slug || product._id}`} className="block relative">
+        <div className="relative bg-sym-ink border-b border-white/15">
           <div className="aspect-square overflow-hidden">
             {!imageError && image ? (
               <img
@@ -60,109 +59,84 @@ const ProductCard = ({ product }) => {
                 className="w-full h-full object-contain p-3 transition-transform duration-300 group-hover:scale-105"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-gray-400">
+              <div className="w-full h-full flex items-center justify-center font-mono text-xs uppercase text-neutral-500">
                 No Image
               </div>
             )}
           </div>
 
-          {/* Wishlist */}
+          {product.badge && (
+            <span className="absolute top-2 left-2 sym-badge sym-badge-crimson bg-sym-void">
+              {product.badge}
+            </span>
+          )}
+
           <button
             type="button"
             onClick={handleWishlist}
-            className={`absolute top-2 right-2 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow hover:bg-white transition ${
-              wished ? 'text-red-500' : 'text-gray-700'
+            className={`absolute top-2 right-2 w-9 h-9 border flex items-center justify-center transition-colors ${
+              wished
+                ? 'bg-sym-crimson border-sym-crimson text-sym-ink'
+                : 'bg-sym-void/90 border-white/25 text-sym-ink hover:border-sym-crimson'
             }`}
             aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
           >
-            {wished ? '♥' : '♡'}
+            {wished ? <TbHeartFilled size={17} /> : <TbHeart size={17} />}
           </button>
         </div>
       </Link>
 
-      {/* Product Information */}
-      <div className="p-3 sm:p-4 flex-1 flex flex-col">
-
-        {/* Brand */}
+      {/* Content */}
+      <div className="p-3 sm:p-4 flex-1 flex flex-col bg-sym-void">
         {product.brand && (
-          <p className="text-xs text-white/50 mb-1 truncate">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-sym-dim mb-1 truncate">
             {product.brand}
           </p>
         )}
 
-        {/* Product Name */}
         <Link to={`/product/${product.slug || product._id}`}>
-          <h3 className="text-sm sm:text-base font-medium text-white leading-5 line-clamp-2 min-h-[40px] hover:text-brand-gold transition-colors">
+          <h3 className="font-heading text-sm sm:text-base font-semibold text-sym-ink leading-5 line-clamp-2 min-h-[40px] group-hover:text-[#7cc09e] transition-colors">
             {product.name}
           </h3>
         </Link>
 
-        {/* Rating */}
-        <div className="flex items-center gap-1 mt-2">
-
-          <span className="text-sm font-semibold text-white">
-            {rating.toFixed(1)}
-          </span>
-
-          <span className="text-brand-gold text-sm">
-            ★
-          </span>
-
-          <span className="text-xs text-white/40">
-            ({reviews})
-          </span>
-
+        <div className="flex items-center gap-1.5 mt-2 font-mono text-xs">
+          <TbStarFilled size={13} className="text-[#7cc09e]" />
+          <span className="font-semibold text-sym-ink">{rating.toFixed(1)}</span>
+          <span className="text-sym-dim">({reviews})</span>
         </div>
 
-        {/* Price */}
-        <div className="mt-2 flex items-baseline gap-2 flex-wrap">
-
-          <span className="text-xl sm:text-2xl font-bold text-brand-gold">
+        <div className="mt-2.5 flex items-baseline gap-2 flex-wrap">
+          <span className="font-mono text-lg sm:text-xl font-bold text-sym-ink">
             ₹{Number(product.price || 0).toLocaleString('en-IN')}
           </span>
-
-          {comparePrice &&
-            Number(comparePrice) > Number(product.price) && (
-              <span className="text-xs text-white/40 line-through">
-                ₹{Number(comparePrice).toLocaleString('en-IN')}
-              </span>
-            )}
-
+          {comparePrice && Number(comparePrice) > Number(product.price) && (
+            <span className="font-mono text-xs text-sym-dim line-through">
+              ₹{Number(comparePrice).toLocaleString('en-IN')}
+            </span>
+          )}
         </div>
 
-        {/* Stock */}
-        <p className={`text-xs mt-2 ${inStock ? 'text-green-400' : 'text-red-400'}`}>
-          {inStock ? '● In Stock' : '● Out of Stock'}
-        </p>
+        <div className="mt-2 mb-3">
+          <span className={`sym-badge ${inStock ? 'sym-badge-forest' : 'sym-badge-crimson'}`}>
+            {inStock ? 'In Stock' : 'Out of Stock'}
+          </span>
+        </div>
 
-        {/* Add to Cart */}
         <button
           type="button"
           disabled={!inStock}
           onClick={handleAddToCart}
-          className="
-            w-full
-            mt-auto
-            pt-0
-            rounded-lg
-            bg-brand-gold
-            text-black
-            py-2.5
-            text-sm
-            font-semibold
-            hover:brightness-110
-            active:scale-[0.98]
-            transition
-            disabled:opacity-40
-            disabled:cursor-not-allowed
-          "
-          style={{ marginTop: '0.75rem' }}
+          className={`mt-auto w-full py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+            added
+              ? 'bg-sym-crimson border-sym-crimson text-sym-ink'
+              : 'bg-sym-forest border-sym-forest-bright text-sym-ink hover:bg-sym-forest-bright hover:border-sym-ink'
+          }`}
         >
-          {!inStock ? 'Out of Stock' : added ? 'Added ✓' : 'Add to Cart'}
+          {!inStock ? 'Unavailable' : added ? 'Added ✓' : 'Add to Cart'}
         </button>
-
       </div>
-    </div>
+    </article>
   );
 };
 

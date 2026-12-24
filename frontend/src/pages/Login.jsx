@@ -25,46 +25,56 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-6 py-16">
-      <div className="bg-base-900 border border-white/10 p-10 w-full max-w-sm">
-        <h1 className="font-display text-4xl tracking-wider mb-2">SIGN IN</h1>
-        <p className="text-sm text-white/35 mb-8">Welcome back. The drop waits for no one.</p>
+    <div className="min-h-[80vh] flex items-center justify-center px-4 sm:px-6 py-16 sym-grid-bg">
+      <div className="sym-panel-gloss sym-corner-marks shadow-[6px_6px_0_#2D493B] p-8 sm:p-10 w-full max-w-sm">
+        <div className="eyebrow mb-2">Customer Access</div>
+        <h1 className="font-display text-5xl tracking-wider mb-2">Sign In</h1>
+        <p className="text-sm text-sym-muted mb-8">Welcome back. The drop waits for no one.</p>
 
-        {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
+        {error && (
+          <div className="sym-badge sym-badge-crimson w-full justify-start py-2 px-3 mb-5 normal-case tracking-normal text-xs">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
-          <div className="mb-5">
-            <label className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">Email</label>
+          <div className="mb-4">
+            <label className="sym-label" htmlFor="login-email">Email</label>
             <input
+              id="login-email"
               type="email"
               required
               value={form.email}
               onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-              className="w-full bg-white/5 border border-white/10 px-4 py-3 text-sm outline-none focus:border-accent"
+              className="sym-input"
             />
           </div>
-          <div className="mb-6">
-            <label className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">Password</label>
+          <div className="mb-4">
+            <label className="sym-label" htmlFor="login-password">Password</label>
             <input
+              id="login-password"
               type="password"
               required
               value={form.password}
               onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-              className="w-full bg-white/5 border border-white/10 px-4 py-3 text-sm outline-none focus:border-accent"
+              className="sym-input"
             />
           </div>
-          <div className="flex justify-end mb-4">
-            <Link to="/forgot-password" className="text-xs text-white/45 hover:text-brand-gold">
+          <div className="flex justify-end mb-6">
+            <Link to="/forgot-password" className="font-mono text-[11px] uppercase tracking-wider text-sym-muted hover:text-[#7cc09e]">
               Forgot password?
             </Link>
           </div>
-          <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-50">
+          <button type="submit" disabled={loading} className="btn-primary w-full">
             {loading ? 'Signing in...' : 'Sign In →'}
           </button>
         </form>
 
-        <p className="text-center text-sm text-white/30 mt-6">
-          New here? <Link to="/register" className="text-accent-glow">Create account →</Link>
+        <p className="text-center text-sm text-sym-muted mt-7 pt-5 border-t border-white/10">
+          New here?{' '}
+          <Link to="/register" className="text-[#7cc09e] hover:text-sym-ink font-semibold">
+            Create account →
+          </Link>
         </p>
       </div>
     </div>

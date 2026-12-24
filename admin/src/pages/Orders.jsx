@@ -1,18 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from 'react-router-dom';
 import Topbar from '../components/Topbar';
+import StatCard from '../components/StatCard';
+import RevenueChart from '../components/RevenueChart';
 import { adminService } from '../services/adminService';
-import RevenueChart from "../components/RevenueChart";
-
 
 const STATUSES = ['pending', 'confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'];
 
-const badgeColor = (status) =>
-({
-  delivered: 'bg-green-500/10 text-green-400',
-  shipped: 'bg-blue-500/10 text-blue-400',
-  cancelled: 'bg-red-500/10 text-red-400',
-}[status] || 'bg-yellow-500/10 text-yellow-400');
+const badgeClass = (status) => {
+  if (status === 'delivered' || status === 'confirmed') return 'sym-badge-forest';
+  if (status === 'cancelled') return 'sym-badge-crimson';
+  if (['packed', 'shipped', 'out_for_delivery'].includes(status)) return 'sym-badge-amber';
+  return 'sym-badge-neutral';
+};
 
 const paymentStatus = (order) => order.paymentStatus || (order.isPaid ? 'paid' : 'pending');
 
@@ -20,7 +20,7 @@ const Orders = () => {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [filter, setFilter] = useState('');
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState('');
   const [stats, setStats] = useState(null);
 
   const load = useCallback(async () => {
@@ -33,7 +33,6 @@ const Orders = () => {
         }),
         adminService.getDashboardStats(),
       ]);
-
       setOrders(ordersRes.data || []);
       setStats(statsData || {});
     } catch (err) {
@@ -57,157 +56,139 @@ const Orders = () => {
 
   return (
     <div>
-      <Topbar title="Orders" />
+      <Topbar title="Orders" subtitle="Fulfillment Ledger" />
 
-      <input
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search order number or customer..."
-        className="bg-white/5 border border-white/10 px-4 py-2 rounded-lg mb-6 w-full max-w-md"
-      />
+      <div className="flex flex-col md:flex-row gap-4 md:items-center mb-6">
+        <input
+          value={search}
+          aria-label="Search order number or customer"
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="SEARCH ORDER NUMBER OR CUSTOMER..."
+          className="sym-input font-mono text-xs max-w-md"
+        />
+      </div>
 
       <div className="flex gap-2 mb-6 flex-wrap">
-        <button onClick={() => setFilter('')} className={`text-[10px] uppercase px-3 py-1.5 border ${!filter ? 'bg-white text-black border-white' : 'border-white/15 text-white/50'}`}>
+        <button
+          type="button"
+          onClick={() => setFilter('')}
+          className={`font-mono text-[10px] uppercase tracking-[0.14em] px-3 py-2 border transition-colors ${
+            !filter
+              ? 'bg-sym-forest border-sym-crimson text-sym-ink font-bold'
+              : 'bg-sym-void border-white/15 text-sym-muted hover:text-sym-ink'
+          }`}
+        >
           All
         </button>
         {STATUSES.map((s) => (
-          <button key={s} onClick={() => setFilter(s)} className={`text-[10px] uppercase px-3 py-1.5 border ${filter === s ? 'bg-white text-black border-white' : 'border-white/15 text-white/50'}`}>
-            {s.replace('_', ' ')}
+          <button
+            key={s}
+            type="button"
+            onClick={() => setFilter(s)}
+            className={`font-mono text-[10px] uppercase tracking-[0.14em] px-3 py-2 border transition-colors ${
+              filter === s
+                ? 'bg-sym-forest border-sym-crimson text-sym-ink font-bold'
+                : 'bg-sym-void border-white/15 text-sym-muted hover:text-sym-ink'
+            }`}
+          >
+            {s.replaceAll('_', ' ')}
           </button>
         ))}
       </div>
-      {/* Dashboard Cards */}
 
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
-
-        <StatCard
-          title="Total Orders"
-          value={stats?.totalOrders ?? 0}
-        />
-
-        <StatCard
-          title="Revenue"
-          value={`₹${(stats?.totalRevenue ?? 0).toLocaleString("en-IN")}`}
-        />
-
-        <StatCard
-          title="Customers"
-          value={stats?.totalCustomers ?? 0}
-        />
-
-        <StatCard
-          title="Avg Order"
-          value={`₹${(stats?.avgOrderValue ?? 0).toLocaleString("en-IN")}`}
-        />
-
-        <StatCard
-          title="Showing"
-          value={orders.length}
-        />
-
-        <StatCard
-          title="Filter"
-          value={filter ? filter.replaceAll("_", " ") : "All"}
-        />
-
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
+        <StatCard label="Total Orders" value={stats?.totalOrders ?? 0} />
+        <StatCard label="Revenue" value={`₹${(stats?.totalRevenue ?? 0).toLocaleString('en-IN')}`} />
+        <StatCard label="Customers" value={stats?.totalCustomers ?? 0} />
+        <StatCard label="Avg Order" value={`₹${(stats?.avgOrderValue ?? 0).toLocaleString('en-IN')}`} />
+        <StatCard label="Showing" value={orders.length} />
+        <StatCard label="Filter" value={filter ? filter.replaceAll('_', ' ') : 'All'} accent="crimson" />
       </div>
 
-      {/* Revenue Chart */}
-
-      {stats && (
+      {stats?.revenueTrend?.length > 0 && (
         <div className="mb-6">
           <RevenueChart data={stats.revenueTrend} />
         </div>
       )}
 
-      <h2 className="text-lg font-bold mb-4 mt-8">Recent Orders</h2>
+      <div className="sym-panel overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-white/15 bg-sym-surface">
+          <span className="font-mono text-xs uppercase tracking-[0.18em] text-sym-ink font-bold">
+            Recent Orders ({orders.length})
+          </span>
+        </div>
 
-      <div className="bg-base-900 border border-white/5">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-[10px] tracking-[0.15em] uppercase text-white/25 border-b border-white/5">
-              <th className="text-left py-3 px-6">Order</th>
-              <th className="text-left py-3 px-6">Customer</th>
-              <th className="text-left py-3 px-6">Total</th>
-              <th className="text-left py-3 px-6">Payment</th>
-              <th className="text-left py-3 px-6">Status</th>
-              <th className="text-left py-3 px-6">Update</th>
-              <th className="text-left py-3 px-6">
-                Date
-              </th>
-              <th className="text-left py-3 px-6">
-                Action
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((o) => (
-              <tr key={o._id} className="border-b border-white/[0.03]">
-                <td className="py-3 px-6">{o.orderNumber}</td>
-                <td className="py-3 px-6">{o.user?.name}</td>
-                <td className="py-3 px-6">₹{o.totalPrice?.toLocaleString('en-IN')}</td>
-                <td className="py-3 px-6 capitalize text-white/50"><div>
-
-                  <div className="capitalize">
-                    {o.paymentMethod}
-                  </div>
-
-                  <div
-                    className={`text-xs mt-1 ${paymentStatus(o) === 'paid'
-                      ? "text-green-400"
-                      : "text-red-400"
-                      }`}
-                  >
-                    {paymentStatus(o).replaceAll('_', ' ')}
-                  </div>
-
-                </div></td>
-                <td className="py-3 px-6">
-                  <span className={`text-[10px] uppercase px-2.5 py-1 rounded ${badgeColor(o.status)}`}>{o.status.replace('_', ' ')}</span>
-                </td>
-                <td className="py-3 px-6">
-                  <select
-                    value={o.status}
-                    onChange={(e) => updateStatus(o._id, e.target.value)}
-                    className="bg-white/5 border border-white/10 text-xs px-2 py-1.5"
-                  >
-                    {STATUSES.map((s) => (
-                      <option key={s} value={s}>{s.replace('_', ' ')}</option>
-                    ))}
-                  </select>
-                </td>
-                <td className="py-3 px-6">
-                  {new Date(o.createdAt).toLocaleDateString()}
-                </td>
-                <td className="py-3 px-6">
-                  <button
-                    onClick={() => {
-                      console.log(o._id);
-                      navigate(`/orders/${o._id}`);
-                    }}
-                  >
-                    View
-                  </button>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="sym-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Update</th>
+                <th>Date</th>
+                <th>Action</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr key={o._id}>
+                  <td className="font-mono font-bold whitespace-nowrap">{o.orderNumber}</td>
+                  <td className="text-sym-muted">{o.user?.name || o.userName || '—'}</td>
+                  <td className="font-mono font-bold text-[#7cc09e] whitespace-nowrap">
+                    ₹{Number(o.totalPrice || 0).toLocaleString('en-IN')}
+                  </td>
+                  <td>
+                    <div className="font-mono text-xs uppercase text-sym-ink">{o.paymentMethod}</div>
+                    <div
+                      className={`font-mono text-[10px] uppercase mt-0.5 ${
+                        paymentStatus(o) === 'paid' ? 'text-[#7cc09e]' : 'text-sym-crimson'
+                      }`}
+                    >
+                      {paymentStatus(o).replaceAll('_', ' ')}
+                    </div>
+                  </td>
+                  <td>
+                    <span className={`sym-badge ${badgeClass(o.status)}`}>
+                      {o.status.replaceAll('_', ' ')}
+                    </span>
+                  </td>
+                  <td>
+                    <select
+                      aria-label={`Update status for ${o.orderNumber}`}
+                      value={o.status}
+                      onChange={(e) => updateStatus(o._id, e.target.value)}
+                      className="sym-select py-1.5 px-2 font-mono text-[11px] w-auto"
+                    >
+                      {STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {s.replaceAll('_', ' ')}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="font-mono text-xs text-sym-dim whitespace-nowrap">
+                    {new Date(o.createdAt).toLocaleDateString('en-IN')}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/orders/${o._id}`)}
+                      className="font-mono text-[10px] uppercase tracking-wider font-bold bg-sym-forest hover:bg-sym-forest-bright border border-white/20 px-3 py-1.5 text-sym-ink transition-colors"
+                    >
+                      View
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
 };
-
-const StatCard = ({ title, value }) => (
-  <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-    <p className="text-xs uppercase tracking-wider text-white/50">
-      {title}
-    </p>
-
-    <h2 className="mt-2 text-3xl font-bold">
-      {value}
-    </h2>
-  </div>
-);
 
 export default Orders;

@@ -1,147 +1,139 @@
 import { getProductImageUrl } from '../utils/productImages';
+import SymbioteToggle from './SymbioteToggle';
 
 const ProductTable = ({
   products,
   onEdit,
   onDelete,
+  onToggleActive,
+  togglingId,
   selected,
   toggleSelect,
   toggleSelectAll,
 }) => (
   <div className="overflow-x-auto">
-    <table className="w-full text-sm">
+    <table className="sym-table">
       <thead>
-        <tr className="text-[10px] tracking-[0.15em] uppercase text-white/25 border-b border-white/5">
-          <th className="py-3 px-4 text-left">
+        <tr>
+          <th className="w-10">
             <input
               type="checkbox"
-              checked={
-                products.length > 0 && selected.length === products.length
-              }
+              aria-label="Select all products"
+              checked={products.length > 0 && selected.length === products.length}
               onChange={toggleSelectAll}
+              className="accent-[#2D493B]"
             />
           </th>
-          <th className="text-left py-3 px-6">Product</th>
-          <th className="text-left py-3 px-6">Category</th>
-          <th className="text-left py-3 px-6">Price</th>
-          <th className="text-left py-3 px-6">Stock</th>
-          <th className="text-center py-3 px-4">Featured</th>
-          <th className="text-center py-3 px-4">Deal</th>
-          <th className="text-center py-3 px-4">Flash</th>
-          <th className="text-left py-3 px-6">Status</th>
-          <th className="text-left py-3 px-6">Actions</th>
+          <th>Product</th>
+          <th>Category</th>
+          <th>Price</th>
+          <th>Stock</th>
+          <th className="text-center">Flags</th>
+          <th>Active</th>
+          <th>Actions</th>
         </tr>
       </thead>
 
       <tbody>
         {products.map((p) => (
-          <tr
-            key={p._id}
-            className="border-b border-white/[0.03] hover:bg-white/[0.02]"
-          >
-            {/* Checkbox */}
-            <td className="py-3 px-4">
+          <tr key={p._id}>
+            <td>
               <input
                 type="checkbox"
+                aria-label={`Select ${p.name}`}
                 checked={selected.includes(p._id)}
                 onChange={() => toggleSelect(p._id)}
+                className="accent-[#2D493B]"
               />
             </td>
 
-            {/* Product */}
-            <td className="py-3 px-6">
-              <div className="flex items-center gap-4">
+            <td>
+              <div className="flex items-center gap-3.5 min-w-[220px]">
                 <img
-                  src={getProductImageUrl(p.images?.[0]) || "https://placehold.co/60x60"}
+                  src={getProductImageUrl(p.images?.[0]) || 'https://placehold.co/60x60/171717/f2f1ec?text=AX'}
                   alt={p.name}
-                  className="w-14 h-14 object-cover rounded-lg border border-white/10"
+                  className="w-12 h-12 object-cover bg-sym-ink border border-white/20 shrink-0"
                 />
-
-                <div>
-                  <div className="font-medium">{p.name}</div>
-
-                  <div className="text-xs text-white/40">
+                <div className="min-w-0">
+                  <div className="font-semibold text-sym-ink truncate">{p.name}</div>
+                  <div className="font-mono text-[10px] text-sym-dim uppercase">
                     SKU: {p.sku || p._id.slice(-8).toUpperCase()}
                   </div>
-
                   {p.badge && (
-                    <div className="mt-1">
-                      <span className="bg-blue-500/20 text-blue-400 text-[10px] px-2 py-0.5 rounded-full">
-                        {p.badge}
-                      </span>
-                    </div>
+                    <span className="sym-badge sym-badge-crimson mt-1">{p.badge}</span>
                   )}
                 </div>
               </div>
             </td>
 
-            {/* Category */}
-            <td className="py-3 px-6 capitalize text-white/50">
-              {p.category?.replace("-", " ")}
+            <td className="font-mono text-xs capitalize text-sym-muted">
+              {p.category?.replace('-', ' ')}
             </td>
 
-            {/* Price */}
-            <td className="py-3 px-6">
-              ₹{p.price?.toLocaleString("en-IN")}
+            <td className="font-mono font-bold text-[#7cc09e] whitespace-nowrap">
+              ₹{Number(p.price || 0).toLocaleString('en-IN')}
             </td>
 
-            {/* Stock */}
-            <td className="py-3 px-6">
+            <td>
               <span
-                className={`px-3 py-1 rounded-full text-xs font-semibold ${p.stock > 20
-                  ? "bg-green-500/20 text-green-400"
-                  : p.stock > 5
-                    ? "bg-yellow-500/20 text-yellow-400"
-                    : "bg-red-500/20 text-red-400"
-                  }`}
+                className={`sym-badge ${
+                  p.stock > 20
+                    ? 'sym-badge-forest'
+                    : p.stock > 0
+                      ? 'sym-badge-amber'
+                      : 'sym-badge-crimson'
+                }`}
               >
                 {p.stock > 20
                   ? `${p.stock} In Stock`
-                  : p.stock > 5
-                    ? `${p.stock} Low Stock`
-                    : `${p.stock} Out`}
+                  : p.stock > 0
+                    ? `${p.stock} Low`
+                    : 'Out'}
               </span>
             </td>
 
-            <td className="py-3 px-4 text-center">
-              {p.isFeatured ? "⭐" : "—"}
+            <td>
+              <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                {p.isFeatured && <span className="sym-badge sym-badge-forest">FEAT</span>}
+                {p.todaysDeal && <span className="sym-badge sym-badge-amber">DEAL</span>}
+                {p.isFlashSale && <span className="sym-badge sym-badge-crimson">FLASH</span>}
+                {!p.isFeatured && !p.todaysDeal && !p.isFlashSale && (
+                  <span className="font-mono text-xs text-sym-dim">—</span>
+                )}
+              </div>
             </td>
 
-            <td className="py-3 px-4 text-center">
-              {p.todaysDeal ? "🎯" : "—"}
+            <td>
+              {typeof onToggleActive === 'function' ? (
+                <SymbioteToggle
+                  size="sm"
+                  checked={Boolean(p.isActive)}
+                  disabled={togglingId === p._id}
+                  onChange={() => onToggleActive(p)}
+                  ariaLabel={`Toggle availability for ${p.name}`}
+                  onLabel="ON"
+                  offLabel="OFF"
+                />
+              ) : (
+                <span className={`sym-badge ${p.isActive ? 'sym-badge-forest' : 'sym-badge-neutral'}`}>
+                  {p.isActive ? 'Active' : 'Inactive'}
+                </span>
+              )}
             </td>
 
-            <td className="py-3 px-4 text-center">
-              {p.isFlashSale ? "🔥" : "—"}
-            </td>
-
-            {/* Status */}
-            <td className="py-3 px-6">
-              <span
-                className={`text-[10px] uppercase px-2.5 py-1 rounded ${p.isActive
-                  ? "bg-green-500/10 text-green-400"
-                  : "bg-white/5 text-white/30"
-                  }`}
-              >
-                {p.isActive ? "🟢 Active" : "⚫ Inactive"}
-              </span>
-            </td>
-
-            {/* Actions */}
-            <td className="py-3 px-6">
-              <div className="flex gap-3">
+            <td>
+              <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => onEdit(p)}
-                  className="bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded text-xs"
+                  className="font-mono text-[10px] uppercase tracking-wider font-bold bg-sym-forest hover:bg-sym-forest-bright border border-white/20 px-3 py-1.5 text-sym-ink transition-colors"
                 >
                   Edit
                 </button>
-
                 <button
                   type="button"
                   onClick={() => onDelete(p)}
-                  className="bg-red-600 hover:bg-red-700 px-3 py-1 rounded text-xs"
+                  className="font-mono text-[10px] uppercase tracking-wider font-bold bg-sym-crimson/80 hover:bg-sym-crimson border border-white/15 px-3 py-1.5 text-sym-ink transition-colors"
                 >
                   Delete
                 </button>

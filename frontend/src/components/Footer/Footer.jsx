@@ -4,7 +4,8 @@ import {
   TbBrandX,
   TbBrandYoutube,
 } from 'react-icons/tb';
-import logo from '../../assets/logo.png';
+import logo from '../../../../shared/assets/aethrix-logo.webp';
+import logo2x from '../../../../shared/assets/aethrix-logo-2x.webp';
 
 const SOCIAL_LINKS = [
   { icon: TbBrandInstagram, label: 'Instagram', href: 'https://instagram.com/aethrixofficial' },
@@ -20,35 +21,28 @@ const Footer = () => {
       : `${import.meta.env.BASE_URL}admin/login`;
 
   return (
-    <footer className="w-full bg-black border-t border-white/5 overflow-hidden">
-
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-12 sm:pt-16 pb-8">
-
-        {/* ================= MAIN FOOTER ================= */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr] gap-10 sm:gap-12 mb-10 sm:mb-12">
-
-          {/* Brand */}
+    <footer className="w-full bg-sym-void border-t-2 border-sym-forest overflow-hidden">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-14 pb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr] gap-10 pb-12 border-b border-white/15">
+          {/* Brand Block */}
           <div className="min-w-0">
-
-            <div className="flex items-center gap-2 sm:gap-3 mb-5">
+            <Link to="/" className="inline-block mb-5" aria-label="AETHRIX Home">
               <img
                 src={logo}
-                alt="AETHRIX Logo"
-                className="h-10 sm:h-12 w-auto max-w-full"
+                srcSet={`${logo} 1x, ${logo2x} 2x`}
+                alt="AETHRIX"
+                width="640"
+                height="212"
+                className="sym-logo-mark h-12 sm:h-14 w-auto"
               />
+            </Link>
 
-              <span className="font-heading text-lg sm:text-2xl tracking-[0.2em] sm:tracking-[0.25em] text-brand-gold font-bold whitespace-nowrap">
-                AETHRIX
-              </span>
-            </div>
-
-            <p className="text-sm text-white/35 leading-7 mb-6 max-w-md">
-              Luxury shopping for electronics, fashion, accessories,
-              home essentials, and premium lifestyle products—all in one place.
+            <p className="text-sm text-sym-muted leading-7 mb-6 max-w-md">
+              Multi-category commerce built on sharp utility — electronics, fashion,
+              smart gadgets, home essentials, and fitness gear under one obsidian roof.
             </p>
 
-            {/* Social icons */}
-            <div className="flex gap-3">
+            <div className="flex gap-2.5">
               {SOCIAL_LINKS.map(({ icon: Icon, label, href }) => (
                 <a
                   key={label}
@@ -56,7 +50,7 @@ const Footer = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={label}
-                  className="w-9 h-9 shrink-0 border border-white/10 flex items-center justify-center text-white/45 hover:text-white hover:border-brand-gold transition-colors"
+                  className="w-10 h-10 shrink-0 border border-white/20 bg-sym-charcoal flex items-center justify-center text-sym-muted hover:text-sym-ink hover:border-sym-crimson hover:bg-sym-forest/40 transition-colors"
                 >
                   <Icon size={18} />
                 </a>
@@ -64,18 +58,16 @@ const Footer = () => {
             </div>
           </div>
 
-          {/* Shop */}
           <FooterCol
             title="Shop"
             links={[
               { label: 'All Products', to: '/shop' },
-              { label: 'New Arrivals', to: '/shop' },
+              { label: 'New Arrivals', to: '/shop?badge=NEW' },
               { label: 'Flash Sale', to: '/shop?badge=SALE' },
               { label: 'Bestsellers', to: '/shop?badge=BESTSELLER' },
             ]}
           />
 
-          {/* Help */}
           <FooterCol
             title="Help"
             links={[
@@ -86,29 +78,23 @@ const Footer = () => {
             ]}
           />
 
-          {/* Brand */}
           <FooterCol
-            title="Brand"
+            title="System"
             links={[
               { label: 'About Us', to: '/about' },
               { label: 'My Account', to: '/profile' },
-              { label: 'Admin Login', href: adminLoginUrl },
+              { label: 'Admin Console', href: adminLoginUrl },
             ]}
           />
-
         </div>
 
-        {/* ================= COPYRIGHT ================= */}
-        <div className="border-t border-white/5 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm text-white/25">
-          <span>
-            © {new Date().getFullYear()} AETHRIX. All rights reserved.
-          </span>
-
-          <span>
-            Luxury. Innovation. Trust.
+        <div className="pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-sym-dim">
+          <span>© {new Date().getFullYear()} AETHRIX. All rights reserved.</span>
+          <span className="flex items-center gap-2">
+            <span className="w-2 h-2 bg-sym-crimson inline-block" aria-hidden="true" />
+            Charcoal · Forest · Crimson
           </span>
         </div>
-
       </div>
     </footer>
   );
@@ -116,25 +102,23 @@ const Footer = () => {
 
 const FooterCol = ({ title, links }) => (
   <div className="min-w-0">
-
-    <h4 className="text-[10px] tracking-[0.25em] uppercase text-brand-gold font-bold mb-5">
+    <h4 className="font-mono text-[10px] tracking-[0.26em] uppercase text-[#7cc09e] font-bold mb-5 pb-2 border-b border-white/10">
       {title}
     </h4>
-
     <ul className="flex flex-col gap-3">
       {links.map((link) => (
         <li key={link.label}>
           {link.href ? (
             <a
               href={link.href}
-              className="inline-block text-sm text-white/50 hover:text-brand-gold transition-all duration-300 break-words"
+              className="inline-block text-sm text-sym-muted hover:text-sym-ink transition-colors break-words"
             >
               {link.label}
             </a>
           ) : (
             <Link
               to={link.to}
-              className="inline-block text-sm text-white/50 hover:text-brand-gold transition-all duration-300 break-words"
+              className="inline-block text-sm text-sym-muted hover:text-sym-ink transition-colors break-words"
             >
               {link.label}
             </Link>
@@ -142,7 +126,6 @@ const FooterCol = ({ title, links }) => (
         </li>
       ))}
     </ul>
-
   </div>
 );
 

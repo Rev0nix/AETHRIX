@@ -1,40 +1,31 @@
-import { Link } from "react-router-dom";
-import { TbBolt } from "react-icons/tb";
+import { Link } from 'react-router-dom';
+import { TbBolt, TbArrowUpRight } from 'react-icons/tb';
 
 export default function FlashSale() {
   return (
-    <section className="py-20 px-6 lg:px-10 bg-[#111111]">
-      <div className="max-w-7xl mx-auto rounded-3xl border border-brand-gold/20 bg-black p-10">
-
-        <div className="flex flex-col lg:flex-row justify-between items-center gap-8">
-
+    <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-10 bg-sym-void border-b border-white/15">
+      <div className="max-w-7xl mx-auto sym-panel-crimson p-8 sm:p-12 shadow-[6px_6px_0_#2D493B] relative overflow-hidden">
+        <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8">
           <div>
-            <div className="flex items-center gap-2 text-brand-gold mb-3">
-              <TbBolt size={28} />
-              <span className="font-semibold uppercase tracking-widest">
-                Flash Sale
-              </span>
+            <div className="inline-flex items-center gap-2 sym-badge sym-badge-crimson mb-4">
+              <TbBolt size={14} />
+              <span>Flash Sale / Active</span>
             </div>
 
-            <h2 className="text-4xl font-heading font-bold text-white">
-              Up to 50% OFF
+            <h2 className="font-display text-5xl sm:text-7xl tracking-[0.05em] text-sym-ink leading-[0.9]">
+              UP TO 50% OFF
             </h2>
 
-            <p className="text-white/60 mt-4 max-w-lg">
-              Limited-time offers on premium electronics, fashion,
-              accessories, and more.
+            <p className="text-sm sm:text-base text-sym-muted mt-4 max-w-lg leading-relaxed">
+              Limited-time markdowns across electronics, fashion, accessories, and everyday gear.
             </p>
           </div>
 
-          <Link
-            to="/shop?badge=SALE"
-            className="px-8 py-4 rounded-xl bg-brand-gold text-black font-semibold hover:brightness-95 transition"
-          >
-            Shop Deals
+          <Link to="/shop?badge=SALE" className="sym-btn-crimson whitespace-nowrap">
+            <span>Shop Deals</span>
+            <TbArrowUpRight size={16} />
           </Link>
-
         </div>
-
       </div>
     </section>
   );

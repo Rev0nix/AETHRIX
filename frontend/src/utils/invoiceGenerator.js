@@ -112,7 +112,7 @@ export function buildInvoiceHtml(order) {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
-          border-bottom: 2px solid #D4AF37;
+          border-bottom: 2px solid #2D493B;
           padding-bottom: 24px;
           margin-bottom: 28px;
         }
@@ -120,9 +120,9 @@ export function buildInvoiceHtml(order) {
           font-size: 30px;
           font-weight: 800;
           letter-spacing: 0.25em;
-          color: #111827;
+          color: #171717;
         }
-        .brand-gold { color: #D4AF37; }
+        .brand-gold { color: #2D493B; }
         .company-meta {
           font-size: 12px;
           color: #6b7280;
@@ -133,7 +133,7 @@ export function buildInvoiceHtml(order) {
         .invoice-title {
           font-size: 24px;
           font-weight: 800;
-          color: #D4AF37;
+          color: #A31C1B;
           letter-spacing: 0.05em;
         }
         .invoice-meta {
@@ -197,12 +197,12 @@ export function buildInvoiceHtml(order) {
           color: #4b5563;
         }
         .totals-grand {
-          border-top: 2px solid #111827;
+          border-top: 2px solid #171717;
           margin-top: 8px;
           padding-top: 10px;
           font-size: 18px;
           font-weight: 800;
-          color: #111827;
+          color: #171717;
         }
         .notice {
           border-top: 1px solid #e5e7eb;
@@ -227,8 +227,8 @@ export function buildInvoiceHtml(order) {
           border: none;
         }
         .btn-print {
-          background: #D4AF37;
-          color: #000;
+          background: #2D493B;
+          color: #f2f1ec;
         }
         .btn-close {
           background: #e5e7eb;

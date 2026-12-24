@@ -24,32 +24,45 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-6 py-16">
-      <div className="bg-base-900 border border-white/10 p-10 w-full max-w-sm">
-        <h1 className="font-display text-4xl tracking-wider mb-2">RESET</h1>
-        <p className="text-sm text-white/35 mb-8">Enter your email to receive a password reset link.</p>
+    <div className="min-h-[80vh] flex items-center justify-center px-4 sm:px-6 py-16 sym-grid-bg">
+      <div className="sym-panel-gloss sym-corner-marks shadow-[6px_6px_0_#2D493B] p-8 sm:p-10 w-full max-w-sm">
+        <div className="eyebrow mb-2">Recovery</div>
+        <h1 className="font-display text-5xl tracking-wider mb-2">Reset</h1>
+        <p className="text-sm text-sym-muted mb-8">Enter your email to receive a password reset link.</p>
 
-        {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
-        {status && <p className="text-sm text-green-400 mb-4">{status}</p>}
+        {error && (
+          <div className="sym-badge sym-badge-crimson w-full justify-start py-2 px-3 mb-5 normal-case tracking-normal text-xs">
+            {error}
+          </div>
+        )}
+        {status && (
+          <div className="sym-badge sym-badge-forest w-full justify-start py-2 px-3 mb-5 normal-case tracking-normal text-xs">
+            {status}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
           <div className="mb-6">
-            <label className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">Email</label>
+            <label className="sym-label" htmlFor="forgot-email">Email</label>
             <input
+              id="forgot-email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 px-4 py-3 text-sm outline-none focus:border-accent"
+              className="sym-input"
             />
           </div>
-          <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-50">
+          <button type="submit" disabled={loading} className="btn-primary w-full">
             {loading ? 'Sending...' : 'Send Reset Link →'}
           </button>
         </form>
 
-        <p className="text-center text-sm text-white/30 mt-6">
-          Remembered your password? <Link to="/login" className="text-accent-glow">Sign in →</Link>
+        <p className="text-center text-sm text-sym-muted mt-7 pt-5 border-t border-white/10">
+          Remembered your password?{' '}
+          <Link to="/login" className="text-[#7cc09e] hover:text-sym-ink font-semibold">
+            Sign in →
+          </Link>
         </p>
       </div>
     </div>

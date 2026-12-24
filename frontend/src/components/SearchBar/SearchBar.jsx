@@ -1,21 +1,20 @@
-import { useState, useEffect } from "react";
-import { TbSearch } from "react-icons/tb";
-import { useNavigate } from "react-router-dom";
-import SearchSuggestions from "./SearchSuggestions";
-import { productService } from "../../services/productService";
+import { useState, useEffect } from 'react';
+import { TbSearch } from 'react-icons/tb';
+import { useNavigate } from 'react-router-dom';
+import SearchSuggestions from './SearchSuggestions';
+import { productService } from '../../services/productService';
 
 const trendingSearches = [
-  "Wireless Earbuds",
-  "Smartwatch",
-  "Oversized Tee",
-  "Action Camera",
-  "Yoga Mat",
+  'Wireless Earbuds',
+  'Smartwatch',
+  'Oversized Tee',
+  'Action Camera',
+  'Yoga Mat',
 ];
 
 export default function SearchBar() {
   const navigate = useNavigate();
-
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
 
@@ -39,32 +38,26 @@ export default function SearchBar() {
   const handleSearch = (value) => {
     const search = value.trim();
     if (!search) return;
-
     navigate(`/shop?keyword=${encodeURIComponent(search)}`);
     setShowSuggestions(false);
   };
 
   return (
     <div className="relative hidden lg:block w-full">
-      <div className="flex items-center bg-white rounded-xl overflow-hidden border border-gray-200">
-
-        <TbSearch className="ml-4 text-gray-500 shrink-0" size={20} />
-
+      <div className="flex items-center bg-sym-void border border-white/20 focus-within:border-sym-forest transition-colors">
+        <TbSearch className="ml-3 text-sym-muted shrink-0" size={16} />
         <input
           type="text"
           value={query}
+          aria-label="Search products"
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setShowSuggestions(true)}
-          onBlur={() =>
-            setTimeout(() => setShowSuggestions(false), 200)
-          }
+          onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              handleSearch(query);
-            }
+            if (e.key === 'Enter') handleSearch(query);
           }}
-          placeholder="Search products, brands and more..."
-          className="flex-1 min-w-0 px-3 py-2.5 outline-none text-gray-800 placeholder:text-gray-400 text-sm"
+          placeholder="SEARCH CATALOG..."
+          className="flex-1 min-w-0 bg-transparent px-2.5 py-2 outline-none text-sym-ink placeholder:text-sym-dim font-mono text-[11px] tracking-[0.06em]"
         />
       </div>
 

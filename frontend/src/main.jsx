@@ -7,13 +7,6 @@ import { CartProvider } from './context/CartContext.jsx';
 import { WishlistProvider } from "./context/WishlistContext";
 
 import './index.css';
-import "./styles/colors.css";
-
-import "./styles/typography.css";
-
-import "./styles/buttons.css";
-
-import "./styles/cards.css";
 
 
 

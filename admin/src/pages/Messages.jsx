@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { adminService } from "../services/adminService";
+import { useEffect, useState } from 'react';
+import Topbar from '../components/Topbar';
+import { adminService } from '../services/adminService';
 
 export default function Messages() {
   const [messages, setMessages] = useState([]);
@@ -18,58 +19,57 @@ export default function Messages() {
   }, []);
 
   const deleteMessage = async (id) => {
-    if (!window.confirm("Delete this message?")) return;
-
+    if (!window.confirm('Delete this message?')) return;
     try {
       await adminService.deleteMessage(id);
       loadMessages();
     } catch (err) {
-      alert(err.message || "Could not delete message");
+      alert(err.message || 'Could not delete message');
     }
   };
 
   return (
-    <div className="p-8">
-      <h1 className="text-3xl font-bold mb-8">
-        Customer Messages ({messages.length})
-      </h1>
+    <div>
+      <Topbar title={`Messages (${messages.length})`} subtitle="Support Inbox" />
 
-      <div className="overflow-x-auto bg-white/5 rounded-xl border border-white/10">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-white/10 text-white/60">
-              <th className="p-4 text-left">Name</th>
-              <th className="p-4 text-left">Email</th>
-              <th className="p-4 text-left">Message</th>
-              <th className="p-4 text-left">Date</th>
-              <th className="p-4 text-left">Action</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {messages.map((m) => (
-              <tr key={m._id} className="border-b border-white/5">
-                <td className="p-4">{m.name}</td>
-                <td className="p-4">{m.email}</td>
-                <td className="p-4">{m.message}</td>
-                <td className="p-4">
-                  {new Date(m.createdAt).toLocaleDateString()}
-                </td>
-                <td className="p-4">
-                  <button
-                    onClick={() => deleteMessage(m._id)}
-                    className="bg-red-600 hover:bg-red-700 px-3 py-1 rounded text-xs"
-                  >
-                    Delete
-                  </button>
-                </td>
+      <div className="sym-panel overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="sym-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Message</th>
+                <th>Date</th>
+                <th>Action</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {messages.map((m) => (
+                <tr key={m._id}>
+                  <td className="font-semibold text-sym-ink whitespace-nowrap">{m.name}</td>
+                  <td className="font-mono text-xs text-[#7cc09e]">{m.email}</td>
+                  <td className="text-sym-muted max-w-md">{m.message}</td>
+                  <td className="font-mono text-xs text-sym-dim whitespace-nowrap">
+                    {new Date(m.createdAt).toLocaleDateString('en-IN')}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => deleteMessage(m._id)}
+                      className="font-mono text-[10px] uppercase tracking-wider font-bold bg-sym-crimson/80 hover:bg-sym-crimson border border-white/15 px-3 py-1.5 text-sym-ink transition-colors"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         {messages.length === 0 && (
-          <div className="p-10 text-center text-white/40">
+          <div className="p-12 text-center font-mono text-xs uppercase tracking-[0.2em] text-sym-muted">
             No customer messages yet.
           </div>
         )}

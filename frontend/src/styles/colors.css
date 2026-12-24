@@ -1,17 +1,9 @@
-:root{
-
---primary:#D4AF37;
-
---black:#0B0B0B;
-
---white:#FFFFFF;
-
---gray:#6B7280;
-
---success:#22C55E;
-
---danger:#EF4444;
-
---warning:#F59E0B;
-
+:root {
+  --primary: #2D493B;
+  --black: #171717;
+  --white: #F2F1EC;
+  --gray: #A6A49D;
+  --success: #3B614E;
+  --danger: #A31C1B;
+  --warning: #C88A2E;
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import Topbar from '../components/Topbar';
+import SymbioteToggle from '../components/SymbioteToggle';
 import { adminService } from '../services/adminService';
 
 const emptyForm = { code: '', type: 'percent', value: '', minOrderValue: '', maxDiscount: '', usageLimit: '' };
@@ -8,6 +9,7 @@ const Coupons = () => {
   const [coupons, setCoupons] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [togglingId, setTogglingId] = useState('');
 
   const load = useCallback(() => {
     adminService.listCoupons().then(setCoupons).catch(console.error);
@@ -42,108 +44,163 @@ const Coupons = () => {
   };
 
   const toggleActive = async (c) => {
-    await adminService.updateCoupon(c._id || c.code, { isActive: !c.isActive });
-    load();
+    const id = c._id || c.code;
+    if (togglingId) return;
+    setTogglingId(id);
+    try {
+      await adminService.updateCoupon(id, { isActive: !c.isActive });
+      load();
+    } finally {
+      setTogglingId('');
+    }
   };
 
   return (
     <div>
       <Topbar
         title="Coupons"
+        subtitle="Promo Controls"
         action={
-          <button onClick={() => setShowForm(true)} className="bg-white text-black text-[11px] font-bold tracking-wider uppercase px-6 py-2.5">
+          <button type="button" onClick={() => setShowForm(true)} className="btn-primary py-2.5 px-5">
             + Create Coupon
           </button>
         }
       />
 
-      <div className="bg-base-900 border border-white/5">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-[10px] tracking-[0.15em] uppercase text-white/25 border-b border-white/5">
-              <th className="text-left py-3 px-6">Code</th>
-              <th className="text-left py-3 px-6">Discount</th>
-              <th className="text-left py-3 px-6">Used</th>
-              <th className="text-left py-3 px-6">Limit</th>
-              <th className="text-left py-3 px-6">Status</th>
-              <th className="text-left py-3 px-6">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {coupons.map((c) => (
-              <tr key={c._id} className="border-b border-white/[0.03]">
-                <td className="py-3 px-6 font-mono">{c.code}</td>
-                <td className="py-3 px-6">{c.type === 'percent' ? `${c.value}% off` : `₹${c.value} off`}</td>
-                <td className="py-3 px-6">{c.usedCount}</td>
-                <td className="py-3 px-6">{c.usageLimit || '∞'}</td>
-                <td className="py-3 px-6">
-                  <span className={`text-[10px] uppercase px-2.5 py-1 rounded ${c.isActive ? 'bg-green-500/10 text-green-400' : 'bg-white/5 text-white/30'}`}>
-                    {c.isActive ? 'Active' : 'Inactive'}
-                  </span>
-                </td>
-                <td className="py-3 px-6 flex gap-3">
-                  <button onClick={() => toggleActive(c)} className="text-xs text-accent-glow">
-                    {c.isActive ? 'Disable' : 'Enable'}
-                  </button>
-                  <button onClick={() => handleDelete(c)} className="text-xs text-red-400/70">
-                    Delete
-                  </button>
-                </td>
+      <div className="sym-panel overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="sym-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Discount</th>
+                <th>Used</th>
+                <th>Limit</th>
+                <th>Active</th>
+                <th>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {coupons.map((c) => {
+                const id = c._id || c.code;
+                return (
+                  <tr key={id}>
+                    <td className="font-mono font-bold text-sym-ink">{c.code}</td>
+                    <td className="font-mono text-[#7cc09e]">
+                      {c.type === 'percent' ? `${c.value}% off` : `₹${c.value} off`}
+                    </td>
+                    <td className="font-mono">{c.usedCount}</td>
+                    <td className="font-mono text-sym-muted">{c.usageLimit || '∞'}</td>
+                    <td>
+                      <SymbioteToggle
+                        size="sm"
+                        checked={Boolean(c.isActive)}
+                        disabled={togglingId === id}
+                        onChange={() => toggleActive(c)}
+                        ariaLabel={`Toggle coupon ${c.code}`}
+                        onLabel="ON"
+                        offLabel="OFF"
+                      />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(c)}
+                        className="font-mono text-[10px] uppercase tracking-wider font-bold bg-sym-crimson/80 hover:bg-sym-crimson border border-white/15 px-3 py-1.5 text-sym-ink transition-colors"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-6" onClick={() => setShowForm(false)}>
-          <form onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit} className="bg-base-900 border border-white/10 p-8 w-full max-w-md">
-            <h3 className="font-display text-2xl tracking-wider mb-6">New Coupon</h3>
+        <div
+          className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
+          onClick={() => setShowForm(false)}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSubmit}
+            className="sym-panel-gloss sym-corner-marks shadow-[8px_8px_0_#2D493B] p-6 sm:p-8 w-full max-w-md"
+          >
+            <h3 className="font-display text-3xl tracking-wider mb-6 pb-3 border-b border-white/15">
+              New Coupon
+            </h3>
             <Field label="Code">
-              <input required value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} className="input" />
+              <input
+                required
+                value={form.code}
+                onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
+                className="sym-input font-mono uppercase"
+              />
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Type">
-                <select value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))} className="input">
+                <select
+                  value={form.type}
+                  onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
+                  className="sym-select"
+                >
                   <option value="percent">Percent (%)</option>
                   <option value="flat">Flat (₹)</option>
                 </select>
               </Field>
               <Field label="Value">
-                <input required type="number" value={form.value} onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))} className="input" />
+                <input
+                  required
+                  type="number"
+                  value={form.value}
+                  onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))}
+                  className="sym-input font-mono"
+                />
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Min Order (₹)">
-                <input type="number" value={form.minOrderValue} onChange={(e) => setForm((f) => ({ ...f, minOrderValue: e.target.value }))} className="input" />
+                <input
+                  type="number"
+                  value={form.minOrderValue}
+                  onChange={(e) => setForm((f) => ({ ...f, minOrderValue: e.target.value }))}
+                  className="sym-input font-mono"
+                />
               </Field>
               <Field label="Max Discount (₹)">
-                <input type="number" value={form.maxDiscount} onChange={(e) => setForm((f) => ({ ...f, maxDiscount: e.target.value }))} className="input" />
+                <input
+                  type="number"
+                  value={form.maxDiscount}
+                  onChange={(e) => setForm((f) => ({ ...f, maxDiscount: e.target.value }))}
+                  className="sym-input font-mono"
+                />
               </Field>
             </div>
             <Field label="Usage Limit (0 = unlimited)">
-              <input type="number" value={form.usageLimit} onChange={(e) => setForm((f) => ({ ...f, usageLimit: e.target.value }))} className="input" />
+              <input
+                type="number"
+                value={form.usageLimit}
+                onChange={(e) => setForm((f) => ({ ...f, usageLimit: e.target.value }))}
+                className="sym-input font-mono"
+              />
             </Field>
-            <div className="flex gap-3 mt-6">
-              <button type="submit" className="flex-1 bg-accent hover:bg-accent-dim text-sm font-semibold py-3">
-                Create Coupon
-              </button>
-              <button type="button" onClick={() => setShowForm(false)} className="flex-1 border border-white/15 text-sm py-3">
-                Cancel
-              </button>
+            <div className="flex gap-3 mt-6 pt-4 border-t border-white/15">
+              <button type="submit" className="btn-primary flex-1">Create Coupon</button>
+              <button type="button" onClick={() => setShowForm(false)} className="btn-outline flex-1">Cancel</button>
             </div>
           </form>
         </div>
       )}
-
-      <style>{`.input{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);padding:10px 14px;font-size:13px;outline:none}.input:focus{border-color:#3b82f6}`}</style>
     </div>
   );
 };
 
 const Field = ({ label, children }) => (
   <div className="mb-4">
-    <label className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">{label}</label>
+    <label className="sym-label">{label}</label>
     {children}
   </div>
 );

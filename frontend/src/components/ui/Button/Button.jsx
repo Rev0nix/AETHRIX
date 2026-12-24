@@ -1,23 +1,19 @@
 export default function Button({
   children,
-  className = "",
+  variant = 'primary',
+  className = '',
   ...props
 }) {
+  const variantClass =
+    variant === 'outline'
+      ? 'sym-btn-outline'
+      : variant === 'crimson'
+        ? 'sym-btn-crimson'
+        : 'sym-btn-primary';
+
   return (
     <button
-      className={`
-        bg-brand-black
-        text-brand-white
-        px-6
-        py-3
-        rounded-xl
-        font-semibold
-        transition-all
-        duration-300
-        hover:bg-brand-gold
-        hover:text-brand-black
-        ${className}
-      `}
+      className={`${variantClass} ${className}`.trim()}
       {...props}
     >
       {children}

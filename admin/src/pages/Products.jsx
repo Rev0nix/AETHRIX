@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import Topbar from '../components/Topbar';
+import StatCard from '../components/StatCard';
 import ProductTable from '../components/ProductTable';
+import SymbioteToggle from '../components/SymbioteToggle';
 import { adminService } from '../services/adminService';
 import {
   PRODUCT_IMAGE_ACCEPT,
@@ -44,6 +46,7 @@ const Products = () => {
   const [fetchUrl, setFetchUrl] = useState('');
   const [fetchingUrl, setFetchingUrl] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [togglingId, setTogglingId] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -247,10 +250,21 @@ const Products = () => {
     }
   };
 
+  const handleToggleActive = async (p) => {
+    if (togglingId) return;
+    setTogglingId(p._id);
+    try {
+      await adminService.bulkUpdateProducts([p._id], { isActive: !p.isActive });
+      await load();
+    } catch (err) {
+      alert(err.message || 'Could not update product availability');
+    } finally {
+      setTogglingId('');
+    }
+  };
+
   const toggleSelect = (id) => {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   const toggleSelectAll = () => {
@@ -263,7 +277,6 @@ const Products = () => {
 
   const deleteSelected = async () => {
     if (!window.confirm(`Delete ${selected.length} products?`)) return;
-
     try {
       await Promise.all(selected.map((id) => adminService.deleteProduct(id)));
       setSelected([]);
@@ -275,7 +288,6 @@ const Products = () => {
 
   const bulkUpdate = async (updates) => {
     if (selected.length === 0) return;
-
     try {
       await adminService.bulkUpdateProducts(selected, updates);
       setSelected([]);
@@ -290,91 +302,75 @@ const Products = () => {
     <div>
       <Topbar
         title="Products"
+        subtitle="Catalog Inventory"
         action={
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2">
             {selected.length > 0 && (
               <>
-                <button
-                  type="button"
-                  onClick={deleteSelected}
-                  className="bg-red-600 text-white text-[11px] font-bold px-5 py-2.5"
-                >
-                  Delete Selected ({selected.length})
+                <button type="button" onClick={deleteSelected} className="sym-btn-crimson py-2 px-4">
+                  Delete ({selected.length})
                 </button>
-                <button
-                  type="button"
-                  onClick={() => bulkUpdate({ isFeatured: true })}
-                  className="bg-yellow-600 px-4 py-2 rounded text-xs font-semibold"
-                >
-                  ⭐ Feature
+                <button type="button" onClick={() => bulkUpdate({ isFeatured: true })} className="btn-outline py-2 px-3">
+                  Feature
                 </button>
-                <button
-                  type="button"
-                  onClick={() => bulkUpdate({ todaysDeal: true })}
-                  className="bg-blue-600 px-4 py-2 rounded text-xs font-semibold"
-                >
-                  🎯 Deal
+                <button type="button" onClick={() => bulkUpdate({ todaysDeal: true })} className="btn-outline py-2 px-3">
+                  Deal
                 </button>
-                <button
-                  type="button"
-                  onClick={() => bulkUpdate({ isFlashSale: true })}
-                  className="bg-orange-600 px-4 py-2 rounded text-xs font-semibold"
-                >
-                  🔥 Flash
+                <button type="button" onClick={() => bulkUpdate({ isFlashSale: true })} className="btn-outline py-2 px-3">
+                  Flash
                 </button>
-                <button
-                  type="button"
-                  onClick={() => bulkUpdate({ isActive: false })}
-                  className="bg-gray-600 px-4 py-2 rounded text-xs font-semibold"
-                >
-                  🚫 Disable
+                <button type="button" onClick={() => bulkUpdate({ isActive: false })} className="btn-outline py-2 px-3">
+                  Disable
                 </button>
-                <button
-                  type="button"
-                  onClick={() => bulkUpdate({ isActive: true })}
-                  className="bg-green-600 px-4 py-2 rounded text-xs font-semibold"
-                >
-                  ✅ Enable
+                <button type="button" onClick={() => bulkUpdate({ isActive: true })} className="btn-outline py-2 px-3">
+                  Enable
                 </button>
               </>
             )}
 
-            <button
-              type="button"
-              onClick={openCreate}
-              className="bg-white text-black text-[11px] font-bold tracking-wider uppercase px-6 py-2.5"
-            >
+            <button type="button" onClick={openCreate} className="btn-primary py-2.5 px-5">
               + Add Product
             </button>
           </div>
         }
       />
 
-      {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
+      {error && (
+        <div className="sym-badge sym-badge-crimson py-2 px-3 mb-5 normal-case tracking-normal text-xs">
+          {error}
+        </div>
+      )}
 
       <input
         value={search}
+        aria-label="Search products"
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search products..."
-        className="bg-white/5 border border-white/10 px-4 py-2.5 text-sm mb-6 w-full max-w-sm outline-none focus:border-accent"
+        placeholder="SEARCH PRODUCTS, SKU, CATEGORY..."
+        className="sym-input font-mono text-xs mb-6 max-w-sm"
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
-        <StatCard title="Products" value={products.length} />
-        <StatCard title="In Stock" value={products.filter((p) => p.stock > 20).length} />
-        <StatCard title="Low Stock" value={products.filter((p) => p.stock > 0 && p.stock <= 20).length} />
-        <StatCard title="Out of Stock" value={products.filter((p) => p.stock === 0).length} />
-        <StatCard title="Featured" value={products.filter((p) => p.isFeatured).length} />
-        <StatCard title="Flash Sale" value={products.filter((p) => p.isFlashSale).length} />
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
+        <StatCard label="Products" value={products.length} />
+        <StatCard label="In Stock" value={products.filter((p) => p.stock > 20).length} />
+        <StatCard label="Low Stock" value={products.filter((p) => p.stock > 0 && p.stock <= 20).length} />
+        <StatCard label="Out" value={products.filter((p) => p.stock === 0).length} accent="crimson" />
+        <StatCard label="Featured" value={products.filter((p) => p.isFeatured).length} />
+        <StatCard label="Flash Sale" value={products.filter((p) => p.isFlashSale).length} accent="crimson" />
       </div>
 
-      <div className="bg-base-900 border border-white/5 rounded-xl p-4">
-        <p className="text-white/40 mb-3">{products.length} Products</p>
+      <div className="sym-panel overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-white/15 bg-sym-surface flex justify-between items-center">
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-sym-muted">
+            {products.length} Products
+          </span>
+        </div>
 
         <ProductTable
           products={products}
           onEdit={openEdit}
           onDelete={handleDelete}
+          onToggleActive={handleToggleActive}
+          togglingId={togglingId}
           selected={selected}
           toggleSelect={toggleSelect}
           toggleSelectAll={toggleSelectAll}
@@ -383,28 +379,33 @@ const Products = () => {
 
       {showForm && (
         <div
-          className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-6"
+          className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 sm:p-6"
           onClick={() => {
             if (!saving && !deletingImageKey) setShowForm(false);
           }}
         >
-          <form onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit} className="bg-base-900 border border-white/10 p-8 w-full max-w-lg max-h-[85vh] overflow-y-auto">
-            <h3 className="font-display text-2xl tracking-wider mb-6">{editing ? 'Edit Product' : 'New Product'}</h3>
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSubmit}
+            className="sym-panel-gloss sym-corner-marks shadow-[8px_8px_0_#2D493B] p-6 sm:p-8 w-full max-w-xl max-h-[88vh] overflow-y-auto"
+          >
+            <h3 className="font-display text-3xl tracking-[0.1em] mb-6 pb-3 border-b border-white/15">
+              {editing ? 'Edit Product' : 'New Product'}
+            </h3>
 
             <Field label="Fetch From Amazon URL">
               <div className="flex gap-2">
                 <input
                   value={fetchUrl}
                   onChange={(e) => setFetchUrl(e.target.value)}
-                  className="input"
+                  className="sym-input"
                   placeholder="Paste Amazon URL..."
                 />
-
                 <button
                   type="button"
                   disabled={fetchingUrl}
                   onClick={importProductFromUrl}
-                  className="bg-accent px-4 disabled:opacity-50"
+                  className="btn-primary px-4 py-2 shrink-0"
                 >
                   {fetchingUrl ? '...' : 'Fetch'}
                 </button>
@@ -412,13 +413,28 @@ const Products = () => {
             </Field>
 
             <Field label="Name">
-              <input required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} className="input" />
+              <input
+                required
+                value={form.name}
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                className="sym-input"
+              />
             </Field>
             <Field label="Description">
-              <textarea required rows={3} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} className="input resize-none" />
+              <textarea
+                required
+                rows={3}
+                value={form.description}
+                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                className="sym-textarea resize-none"
+              />
             </Field>
             <Field label="Category">
-              <select value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))} className="input">
+              <select
+                value={form.category}
+                onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+                className="sym-select"
+              >
                 {[
                   'electronics',
                   'fashion',
@@ -439,20 +455,44 @@ const Products = () => {
                 ))}
               </select>
             </Field>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Price (₹)">
-                <input required type="number" min="0" value={form.price} onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))} className="input" />
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  value={form.price}
+                  onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
+                  className="sym-input font-mono"
+                />
               </Field>
               <Field label="Compare At (₹)">
-                <input type="number" min="0" value={form.compareAtPrice} onChange={(e) => setForm((f) => ({ ...f, compareAtPrice: e.target.value }))} className="input" />
+                <input
+                  type="number"
+                  min="0"
+                  value={form.compareAtPrice}
+                  onChange={(e) => setForm((f) => ({ ...f, compareAtPrice: e.target.value }))}
+                  className="sym-input font-mono"
+                />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Stock">
-                <input required type="number" min="0" value={form.stock} onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value }))} className="input" />
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  value={form.stock}
+                  onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value }))}
+                  className="sym-input font-mono"
+                />
               </Field>
               <Field label="Badge">
-                <select value={form.badge} onChange={(e) => setForm((f) => ({ ...f, badge: e.target.value }))} className="input">
+                <select
+                  value={form.badge}
+                  onChange={(e) => setForm((f) => ({ ...f, badge: e.target.value }))}
+                  className="sym-select"
+                >
                   <option value="">None</option>
                   {['NEW', 'SALE', 'BESTSELLER', 'LIMITED', 'TRENDING'].map((b) => (
                     <option key={b} value={b}>{b}</option>
@@ -460,42 +500,37 @@ const Products = () => {
                 </select>
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={form.isFeatured}
-                  onChange={(e) => setForm((f) => ({ ...f, isFeatured: e.target.checked }))}
-                />
-                Featured Product
-              </label>
 
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={form.todaysDeal}
-                  onChange={(e) => setForm((f) => ({ ...f, todaysDeal: e.target.checked }))}
-                />
-                Today&apos;s Deal
-              </label>
-
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={form.isFlashSale}
-                  onChange={(e) => setForm((f) => ({ ...f, isFlashSale: e.target.checked }))}
-                />
-                Flash Sale
-              </label>
-
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={form.isActive}
-                  onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
-                />
-                Active
-              </label>
+            {/* Symbiote Toggles for Product Availability & Flags */}
+            <div className="sym-panel p-4 mb-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <SymbioteToggle
+                id="prod-featured"
+                size="sm"
+                checked={form.isFeatured}
+                onChange={(next) => setForm((f) => ({ ...f, isFeatured: next }))}
+                label="Featured Product"
+              />
+              <SymbioteToggle
+                id="prod-deal"
+                size="sm"
+                checked={form.todaysDeal}
+                onChange={(next) => setForm((f) => ({ ...f, todaysDeal: next }))}
+                label="Today's Deal"
+              />
+              <SymbioteToggle
+                id="prod-flash"
+                size="sm"
+                checked={form.isFlashSale}
+                onChange={(next) => setForm((f) => ({ ...f, isFlashSale: next }))}
+                label="Flash Sale"
+              />
+              <SymbioteToggle
+                id="prod-active"
+                size="sm"
+                checked={form.isActive}
+                onChange={(next) => setForm((f) => ({ ...f, isActive: next }))}
+                label="Active (Visible)"
+              />
             </div>
 
             <Field label="Product URL">
@@ -504,7 +539,7 @@ const Products = () => {
                 value={form.productUrl}
                 onChange={(e) => setForm((f) => ({ ...f, productUrl: e.target.value }))}
                 placeholder="https://www.amazon.in/dp/..."
-                className="input"
+                className="sym-input"
               />
             </Field>
 
@@ -514,7 +549,7 @@ const Products = () => {
                 value={form.imageUrl}
                 onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
                 placeholder="https://..."
-                className="input"
+                className="sym-input"
               />
             </Field>
 
@@ -524,33 +559,27 @@ const Products = () => {
                 multiple
                 accept={PRODUCT_IMAGE_ACCEPT}
                 disabled={saving}
-                className="input disabled:opacity-50"
+                className="sym-input disabled:opacity-50"
                 onChange={handleImageFilesChange}
               />
-              {imageError && (
-                <p className="mt-2 text-xs text-red-400">{imageError}</p>
-              )}
+              {imageError && <p className="mt-2 font-mono text-xs text-sym-crimson">{imageError}</p>}
               {uploadProgress && (
-                <p className="mt-2 text-xs text-blue-300">
-                  Uploading image {Math.min(uploadProgress.completed + (uploadProgress.stage === 'uploading' ? 1 : 0), uploadProgress.total)} of {uploadProgress.total}: {uploadProgress.fileName}
+                <p className="mt-2 font-mono text-xs text-[#7cc09e]">
+                  Uploading image{' '}
+                  {Math.min(uploadProgress.completed + (uploadProgress.stage === 'uploading' ? 1 : 0), uploadProgress.total)}{' '}
+                  of {uploadProgress.total}: {uploadProgress.fileName}
                 </p>
               )}
             </Field>
 
             {imagePreviews.length > 0 && (
               <div className="mb-4">
-                <p className="text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">
-                  Selected For Upload ({imagePreviews.length})
-                </p>
+                <p className="sym-label">Selected For Upload ({imagePreviews.length})</p>
                 <div className="flex flex-wrap gap-3">
                   {imagePreviews.map((item) => (
-                    <div key={item.previewUrl} className="w-24 rounded-lg border border-white/10 bg-white/5 p-1.5">
-                      <img
-                        src={item.previewUrl}
-                        alt={item.name}
-                        className="w-full h-20 object-cover rounded"
-                      />
-                      <p className="mt-1 truncate text-[10px] text-white/70">{item.name}</p>
+                    <div key={item.previewUrl} className="w-24 sym-panel p-1.5">
+                      <img src={item.previewUrl} alt={item.name} className="w-full h-20 object-cover" />
+                      <p className="mt-1 truncate font-mono text-[10px] text-sym-muted">{item.name}</p>
                     </div>
                   ))}
                 </div>
@@ -559,9 +588,7 @@ const Products = () => {
 
             {existingImages.length > 0 && (
               <div className="mb-4">
-                <p className="text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">
-                  Existing Product Images ({existingImages.length})
-                </p>
+                <p className="sym-label">Existing Product Images ({existingImages.length})</p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {existingImages.map((img, index) => {
                     const imgKey = getProductImageKey(img, index);
@@ -569,27 +596,27 @@ const Products = () => {
                     const provider = getProductImageProviderLabel(img);
                     const isDeleting = deletingImageKey === imgKey;
                     return (
-                      <div key={imgKey} className="rounded-lg border border-white/10 bg-white/5 p-2 flex flex-col gap-2">
+                      <div key={imgKey} className="sym-panel p-2 flex flex-col gap-2">
                         {imgUrl ? (
                           <img
                             src={imgUrl}
                             alt={(typeof img === 'object' && img.alt) || form.name || 'Product'}
-                            className="w-full h-24 object-cover rounded"
+                            className="w-full h-24 object-cover bg-sym-ink"
                           />
                         ) : (
-                          <div className="w-full h-24 rounded bg-black/40 flex items-center justify-center text-[10px] text-white/40">
+                          <div className="w-full h-24 bg-sym-charcoal flex items-center justify-center font-mono text-[10px] text-sym-dim">
                             No Preview
                           </div>
                         )}
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] uppercase tracking-wider text-white/50">
+                          <span className="font-mono text-[9px] uppercase tracking-wider text-sym-muted">
                             {provider}
                           </span>
                           <button
                             type="button"
                             disabled={saving || Boolean(deletingImageKey)}
                             onClick={() => handleDeleteExistingImage(img, index)}
-                            className="text-[11px] text-red-400 hover:text-red-300 disabled:opacity-40"
+                            className="font-mono text-[10px] uppercase text-sym-crimson hover:underline disabled:opacity-40"
                           >
                             {isDeleting ? 'Removing...' : 'Remove'}
                           </button>
@@ -603,19 +630,15 @@ const Products = () => {
 
             {form.imageUrl && existingImages.length === 0 && (
               <div className="mb-4">
-                <img
-                  src={form.imageUrl}
-                  alt="Product Preview"
-                  className="w-40 rounded-lg border border-white/10"
-                />
+                <img src={form.imageUrl} alt="Product Preview" className="w-40 border border-white/20 bg-sym-ink" />
               </div>
             )}
 
-            <div className="flex gap-3 mt-6">
+            <div className="flex gap-3 mt-6 pt-4 border-t border-white/15">
               <button
                 type="submit"
                 disabled={saving || Boolean(deletingImageKey)}
-                className="flex-1 bg-accent hover:bg-accent-dim text-sm font-semibold py-3 disabled:opacity-50"
+                className="btn-primary flex-1"
               >
                 {saving
                   ? uploadProgress
@@ -629,7 +652,7 @@ const Products = () => {
                 type="button"
                 disabled={saving || Boolean(deletingImageKey)}
                 onClick={() => setShowForm(false)}
-                className="flex-1 border border-white/15 text-sm py-3 disabled:opacity-50"
+                className="btn-outline flex-1"
               >
                 Cancel
               </button>
@@ -637,23 +660,14 @@ const Products = () => {
           </form>
         </div>
       )}
-
-      <style>{`.input{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);padding:10px 14px;font-size:13px;outline:none}.input:focus{border-color:#3b82f6}`}</style>
     </div>
   );
 };
 
 const Field = ({ label, children }) => (
   <div className="mb-4">
-    <label className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">{label}</label>
+    <label className="sym-label">{label}</label>
     {children}
-  </div>
-);
-
-const StatCard = ({ title, value }) => (
-  <div className="rounded-xl border border-white/10 bg-white/5 p-4 shadow-sm">
-    <p className="text-xs uppercase tracking-wider text-white/50">{title}</p>
-    <h2 className="mt-2 text-3xl font-bold text-white">{value}</h2>
   </div>
 );
 

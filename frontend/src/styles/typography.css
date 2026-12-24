@@ -1,23 +1,14 @@
-body{
-
-font-family:Inter,sans-serif;
-
-color:var(--black);
-
+body {
+  font-family: 'Inter', sans-serif;
+  color: var(--white);
 }
 
-h1,h2,h3,h4{
-
-font-family:Poppins,sans-serif;
-
-font-weight:700;
-
+h1, h2, h3, h4 {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-weight: 700;
 }
 
-.price{
-
-font-family:Montserrat,sans-serif;
-
-font-weight:600;
-
+.price {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
 }

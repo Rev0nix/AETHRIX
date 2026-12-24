@@ -1,29 +1,21 @@
 import { useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  TbMessageCircle,
-  TbX,
-  TbSparkles,
-  TbSend,
-} from "react-icons/tb";
+import { TbMessageCircle, TbX, TbSparkles, TbSend } from 'react-icons/tb';
 
-// NOTE: This is a UI shell with canned/rule-based replies.
-// To make Nova "real", wire handleSend to your own backend endpoint that
-// calls an LLM (e.g. POST /api/chat) — never call a model API directly from
-// the browser with a secret key.
+// UI shell with canned/rule-based replies — no LLM backend connected.
 const QUICK_REPLIES = ['Track my order', 'Return policy', 'Shipping time', 'Talk to a human'];
 
 const CANNED_RESPONSES = {
-  'track my order': "You can track any order from the 'Track Order' page in the navbar — just enter your order number (e.g. AX-12345678).",
-  'return policy': 'We offer a 7-day, no-questions-asked return window from the date of delivery. Items must be unused and in original packaging.',
+  'track my order': "Track any order from the 'Track' page in the navbar using your order number (e.g. AX2026-1A2B3C).",
+  'return policy': 'We offer a 7-day return window from the date of delivery for unused items in original packaging.',
   'shipping time': 'Standard delivery takes 3-5 business days across India. Orders above ₹999 ship free.',
-  'talk to a human': "I've flagged this conversation for our support team — they'll reach out at the email on your account within 24 hours.",
+  'talk to a human': 'Use our Contact page to submit a message and our support team will respond shortly.',
 };
 
 const NovaChat = () => {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { from: 'nova', text: "Hi! I'm Nova, your AETHRIX shopping assistant. How can I help today?" },
+    { from: 'nova', text: "Hi! I'm Nova, your AETHRIX assistant. How can I help?" },
   ]);
   const [input, setInput] = useState('');
   const endRef = useRef(null);
@@ -34,8 +26,10 @@ const NovaChat = () => {
 
   const reply = (text) => {
     const key = text.trim().toLowerCase();
-    const found = CANNED_RESPONSES[key];
-    return found || "I've noted that — for detailed help, our support team will follow up via email shortly.";
+    return (
+      CANNED_RESPONSES[key] ||
+      'Thanks for reaching out — please submit a note on our Contact page for detailed assistance.'
+    );
   };
 
   const handleSend = (text) => {
@@ -45,52 +39,62 @@ const NovaChat = () => {
     setInput('');
     setTimeout(() => {
       setMessages((m) => [...m, { from: 'nova', text: reply(value) }]);
-    }, 500);
+    }, 350);
   };
 
   return (
     <>
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-6 right-6 z-[150] w-10 h-10 rounded-full bg-accent hover:bg-accent-dim shadow-glow flex items-center justify-center text-xl transition-transform hover:scale-105"
+        aria-label={open ? 'Close Nova assistant' : 'Open Nova assistant'}
+        className="fixed bottom-5 right-5 z-[150] w-12 h-12 bg-sym-forest hover:bg-sym-crimson border-2 border-sym-ink/30 text-sym-ink shadow-[4px_4px_0_#0d0d0d] flex items-center justify-center text-xl transition-colors"
       >
         {open ? <TbX /> : <TbMessageCircle />}
       </button>
 
-      {!open && (
-        <div className="fixed bottom-24 right-6 z-[150] glass px-2 py-1 text-xs hidden md:flex items-center gap-1 animate-floatY">
-          <TbSparkles className="text-accent-glow" />
-          <span>Need Help? Chat with Nova</span>
-        </div>
-      )}
-
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.96 }}
-            transition={{ duration: 0.35 }}
-            className="fixed bottom-24 right-5 z-[150] w-[325px] max-w-[92vw] h-[450px] bg-base-900 border border-white/50 rounded-xl shadow-2xl flex flex-col overflow-hidden"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            transition={{ duration: 0.2 }}
+            className="fixed bottom-20 right-5 z-[150] w-[330px] max-w-[calc(100vw-2.5rem)] h-[440px] bg-sym-void border-2 border-sym-forest shadow-[6px_6px_0_#070707] flex flex-col overflow-hidden"
           >
-            <div className="flex items-center gap-3 px-5 py-4 border-b border-white/10 bg-gradient-to-r from-accent/15 to-transparent">
-              <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center">
-                <TbSparkles />
-              </div>
-              <div>
-                <div className="text-sm font-semibold">Nova Assistant</div>
-                <div className="text-[10px] text-accent-glow flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" /> Online
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/15 bg-sym-charcoal">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-sym-forest border border-sym-crimson flex items-center justify-center text-sym-ink">
+                  <TbSparkles size={16} />
+                </div>
+                <div>
+                  <div className="font-mono text-xs uppercase tracking-[0.14em] font-bold text-sym-ink">
+                    Nova Assistant
+                  </div>
+                  <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#7cc09e]">
+                    ● Quick Help
+                  </div>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close chat"
+                className="text-sym-muted hover:text-sym-ink"
+              >
+                <TbX size={18} />
+              </button>
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-3">
               {messages.map((m, i) => (
                 <div
                   key={i}
-                  className={`max-w-[80%] text-sm px-3.5 py-2.5 rounded-lg leading-relaxed ${m.from === 'nova' ? 'bg-white/5 self-start' : 'bg-accent self-end ml-auto'
-                    }`}
+                  className={`max-w-[85%] text-xs sm:text-sm px-3.5 py-2.5 leading-relaxed border ${
+                    m.from === 'nova'
+                      ? 'bg-sym-charcoal border-white/15 text-sym-ink self-start'
+                      : 'bg-sym-forest border-sym-forest-bright text-sym-ink self-end ml-auto'
+                  }`}
                 >
                   {m.text}
                 </div>
@@ -98,12 +102,13 @@ const NovaChat = () => {
               <div ref={endRef} />
             </div>
 
-            <div className="px-4 pb-2 flex gap-2 flex-wrap">
+            <div className="px-3 pb-2 flex gap-1.5 flex-wrap">
               {QUICK_REPLIES.map((q) => (
                 <button
                   key={q}
+                  type="button"
                   onClick={() => handleSend(q)}
-                  className="text-[10px] border border-white/10 hover:border-accent px-2.5 py-1.5 rounded-full text-white/55 hover:text-white transition-colors"
+                  className="font-mono text-[9px] uppercase tracking-[0.1em] border border-white/20 hover:border-sym-crimson px-2 py-1 text-sym-muted hover:text-sym-ink transition-colors"
                 >
                   {q}
                 </button>
@@ -115,15 +120,20 @@ const NovaChat = () => {
                 e.preventDefault();
                 handleSend();
               }}
-              className="flex items-center gap-2 p-3 border-t border-white/10"
+              className="flex items-center gap-2 p-3 border-t border-white/15 bg-sym-charcoal"
             >
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Type a message..."
-                className="flex-1 bg-white/5 rounded-full px-4 py-2.5 text-sm outline-none focus:ring-1 focus:ring-accent"
+                aria-label="Message Nova assistant"
+                className="sym-input py-2 text-xs"
               />
-              <button type="submit" className="w-9 h-9 rounded-full bg-accent flex items-center justify-center flex-shrink-0">
+              <button
+                type="submit"
+                aria-label="Send message"
+                className="w-9 h-9 bg-sym-forest hover:bg-sym-crimson border border-white/20 flex items-center justify-center shrink-0 text-sym-ink transition-colors"
+              >
                 <TbSend size={15} />
               </button>
             </form>

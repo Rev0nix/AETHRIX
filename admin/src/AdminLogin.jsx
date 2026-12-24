@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminService } from './services/adminService';
+import logo from '../../shared/assets/aethrix-logo.webp';
+import logo2x from '../../shared/assets/aethrix-logo-2x.webp';
 
 const AdminLogin = () => {
   const navigate = useNavigate();
@@ -23,40 +25,62 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6">
-      <div className="bg-base-900 border border-white/10 p-10 w-full max-w-sm">
-        <div className="font-display text-3xl tracking-[0.2em] mb-1">AETHRIX</div>
-        <p className="text-xs text-white/30 tracking-wider mb-8">ADMIN PANEL</p>
+    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 bg-sym-charcoal sym-grid-bg">
+      <div className="sym-panel-gloss sym-corner-marks shadow-[6px_6px_0_#2D493B] p-8 sm:p-10 w-full max-w-sm">
+        <div className="flex items-center justify-between mb-4">
+          <span className="eyebrow">Command Access</span>
+          <span className="sym-badge sym-badge-crimson">Restricted</span>
+        </div>
+        <div className="mb-2">
+          <img
+            src={logo}
+            srcSet={`${logo} 1x, ${logo2x} 2x`}
+            alt="AETHRIX"
+            width="640"
+            height="212"
+            className="sym-logo-mark w-full max-w-[260px] h-auto"
+          />
+        </div>
+        <p className="font-mono text-[10px] text-sym-muted uppercase tracking-[0.22em] mb-7 pb-4 border-b border-white/15">
+          Admin Console
+        </p>
 
-        {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
+        {error && (
+          <div className="sym-badge sym-badge-crimson w-full justify-start py-2 px-3 mb-5 normal-case tracking-normal text-xs">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
-            <label className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">Email</label>
+            <label className="sym-label" htmlFor="admin-email">Email</label>
             <input
+              id="admin-email"
               type="email"
               required
               value={form.email}
               onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-              className="w-full bg-white/5 border border-white/10 px-4 py-3 text-sm outline-none focus:border-accent"
+              className="sym-input"
             />
           </div>
           <div className="mb-6">
-            <label className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-2">Password</label>
+            <label className="sym-label" htmlFor="admin-password">Password</label>
             <input
+              id="admin-password"
               type="password"
               required
               value={form.password}
               onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-              className="w-full bg-white/5 border border-white/10 px-4 py-3 text-sm outline-none focus:border-accent"
+              className="sym-input"
             />
           </div>
-          <button type="submit" disabled={loading} className="w-full bg-accent hover:bg-accent-dim text-sm font-semibold py-3 transition-colors disabled:opacity-50">
-            {loading ? 'Signing in...' : 'Sign In'}
+          <button type="submit" disabled={loading} className="btn-primary w-full">
+            {loading ? 'Verifying...' : 'Sign In →'}
           </button>
         </form>
-        <p className="text-xs text-white/25 mt-6 text-center">
-          Admin access requires a Firebase Auth admin custom claim.
+
+        <p className="font-mono text-[10px] text-sym-dim mt-6 text-center leading-relaxed">
+          Requires a Firebase Auth admin custom claim.
         </p>
       </div>
     </div>

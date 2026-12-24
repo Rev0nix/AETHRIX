@@ -7,22 +7,24 @@ const OrderTrackingTimeline = ({ steps = [] }) => {
         <div key={step.label} className="flex gap-4">
           <div className="flex flex-col items-center">
             <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-sm transition-colors ${
-                step.completed ? 'bg-accent text-white' : 'bg-white/5 text-white/30 border border-white/10'
+              className={`w-8 h-8 flex items-center justify-center shrink-0 font-mono text-xs font-bold border transition-colors ${
+                step.completed
+                  ? 'bg-sym-forest border-sym-crimson text-sym-ink'
+                  : 'bg-sym-charcoal text-sym-dim border-white/20'
               }`}
             >
-              {step.completed ? <TbCheck /> : i + 1}
+              {step.completed ? <TbCheck size={15} /> : i + 1}
             </div>
             {i < steps.length - 1 && (
-              <div className={`w-px flex-1 min-h-[36px] ${step.completed ? 'bg-accent' : 'bg-white/10'}`} />
+              <div className={`w-[2px] flex-1 min-h-[36px] ${step.completed ? 'bg-sym-forest' : 'bg-white/15'}`} />
             )}
           </div>
           <div className="pb-9">
-            <div className={`text-sm font-medium ${step.completed ? 'text-white' : 'text-white/35'}`}>
-              {step.label} {step.completed && '✓'}
+            <div className={`text-sm font-semibold ${step.completed ? 'text-sym-ink' : 'text-sym-dim'}`}>
+              {step.label}
             </div>
             {step.completedAt && (
-              <div className="text-xs text-white/30 mt-0.5">
+              <div className="font-mono text-[11px] text-sym-muted mt-0.5">
                 {new Date(step.completedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
               </div>
             )}

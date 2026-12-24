@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { motion, useInView } from 'framer-motion';
+import { useInView } from 'framer-motion';
 import { liveStats } from '../../data/staticContent';
 
 const Counter = ({ value, suffix }) => {
@@ -9,7 +9,14 @@ const Counter = ({ value, suffix }) => {
 
   useEffect(() => {
     if (!inView) return;
-    const duration = 1800;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setCount(value);
+      return;
+    }
+    const duration = 1400;
     const start = performance.now();
     const animate = (now) => {
       const progress = Math.min((now - start) / duration, 1);
@@ -21,7 +28,7 @@ const Counter = ({ value, suffix }) => {
   }, [inView, value]);
 
   return (
-    <span ref={ref} className="font-display text-5xl md:text-6xl text-accent-glow">
+    <span ref={ref} className="font-display text-5xl md:text-6xl text-[#7cc09e] tracking-[0.06em]">
       {count.toLocaleString('en-IN')}
       {suffix}
     </span>
@@ -30,12 +37,14 @@ const Counter = ({ value, suffix }) => {
 
 const LiveStats = () => {
   return (
-    <section className="py-20 px-6 bg-gradient-to-r from-base-900 via-base-800 to-base-900 border-y border-white/5">
-      <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-10 text-center">
+    <section className="py-16 px-4 sm:px-6 bg-sym-void border-b border-white/15">
+      <div className="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-px bg-white/15 border border-white/15">
         {liveStats.map((stat) => (
-          <div key={stat.label}>
+          <div key={stat.label} className="bg-sym-charcoal p-8 text-center">
             <Counter value={stat.value} suffix={stat.suffix} />
-            <div className="text-xs tracking-[0.2em] uppercase text-white/40 mt-2">{stat.label}</div>
+            <div className="font-mono text-[10px] tracking-[0.22em] uppercase text-sym-muted mt-2">
+              {stat.label}
+            </div>
           </div>
         ))}
       </div>

@@ -1,17 +1,18 @@
-import { useState } from "react";
-import { adminService } from "../services/adminService";
+import { useState } from 'react';
+import Topbar from '../components/Topbar';
+import { adminService } from '../services/adminService';
 
 export default function AutoImport() {
-  const [query, setQuery] = useState("");
-  const [productUrl, setProductUrl] = useState("");
+  const [query, setQuery] = useState('');
+  const [productUrl, setProductUrl] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [importingUrl, setImportingUrl] = useState("");
+  const [importingUrl, setImportingUrl] = useState('');
 
   const searchProducts = async (e) => {
     e?.preventDefault();
     if (!query.trim()) {
-      alert("Please enter a search term");
+      alert('Please enter a search term');
       return;
     }
 
@@ -20,7 +21,7 @@ export default function AutoImport() {
       const list = await adminService.searchAmazonProducts(query.trim());
       setResults(list || []);
     } catch (err) {
-      alert(err.message || "Search failed");
+      alert(err.message || 'Search failed');
       console.error(err);
     } finally {
       setLoading(false);
@@ -29,99 +30,89 @@ export default function AutoImport() {
 
   const importProduct = async (url) => {
     if (!url?.trim()) {
-      alert("Please paste a valid Amazon product URL");
+      alert('Please paste a valid Amazon product URL');
       return;
     }
 
     try {
       setImportingUrl(url);
       const res = await adminService.importAmazonProduct(url.trim());
-      alert(res.message || "Product Imported Successfully!");
+      alert(res.message || 'Product Imported Successfully!');
     } catch (err) {
-      alert(err.message || "Import Failed");
+      alert(err.message || 'Import Failed');
     } finally {
-      setImportingUrl("");
+      setImportingUrl('');
     }
   };
 
   return (
-    <div className="p-8">
-      <div className="mb-10">
-        <h1 className="text-4xl font-bold">Universal Product Import</h1>
-        <p className="text-white/60 mt-2">
-          Import products directly into your AETHRIX catalog from Amazon.
-        </p>
-      </div>
+    <div>
+      <Topbar title="Auto Import" subtitle="Catalog Ingestion" />
 
-      <div className="mb-10 rounded-2xl border border-white/10 bg-white/5 p-6">
-        <h2 className="text-xl font-semibold mb-5">Import Using Product URL</h2>
+      <div className="sym-panel-gloss sym-corner-marks p-6 mb-8">
+        <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-[#7cc09e] font-bold mb-4">
+          Import Using Product URL
+        </h2>
 
-        <div className="flex gap-4">
+        <div className="flex flex-col sm:flex-row gap-3">
           <input
             value={productUrl}
+            aria-label="Amazon product URL"
             onChange={(e) => setProductUrl(e.target.value)}
             placeholder="Paste Amazon product URL (with /dp/ASIN)..."
-            className="flex-1 rounded-lg border border-white/10 bg-black px-4 py-3"
+            className="sym-input flex-1"
           />
-
           <button
             type="button"
             disabled={Boolean(importingUrl)}
             onClick={() => importProduct(productUrl)}
-            className="bg-blue-600 hover:bg-blue-700 px-6 rounded-lg disabled:opacity-50"
+            className="btn-primary shrink-0"
           >
-            {importingUrl === productUrl ? "Importing..." : "Import"}
+            {importingUrl === productUrl ? 'Importing...' : 'Import →'}
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-3 mt-5 text-sm text-white/60">
-          <span>🟡 Amazon (Live)</span>
-          <span className="opacity-40">🔵 Flipkart (Coming soon)</span>
-          <span className="opacity-40">🟣 Myntra (Coming soon)</span>
-          <span className="opacity-40">⚫ Ajio (Coming soon)</span>
+        <div className="flex flex-wrap gap-2 mt-5">
+          <span className="sym-badge sym-badge-forest">Amazon (Live)</span>
+          <span className="sym-badge sym-badge-neutral">Flipkart (Planned)</span>
+          <span className="sym-badge sym-badge-neutral">Myntra (Planned)</span>
+          <span className="sym-badge sym-badge-neutral">Ajio (Planned)</span>
         </div>
       </div>
 
-      <form onSubmit={searchProducts} className="flex gap-3 mb-8">
+      <form onSubmit={searchProducts} className="flex flex-col sm:flex-row gap-3 mb-8 max-w-xl">
         <input
           value={query}
+          aria-label="Search Amazon India products"
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search Amazon India products..."
-          className="bg-black border border-white/20 p-3 rounded w-96"
+          className="sym-input flex-1"
         />
-
-        <button type="submit" disabled={loading} className="bg-blue-600 px-5 rounded disabled:opacity-50">
-          {loading ? "Searching..." : "Search"}
+        <button type="submit" disabled={loading} className="btn-outline shrink-0">
+          {loading ? 'Searching...' : 'Search'}
         </button>
       </form>
 
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {results.map((item) => {
           const itemUrl = `https://www.amazon.in/dp/${item.asin}`;
           return (
-            <div
-              key={item.asin}
-              className="border border-white/10 rounded-xl p-4 bg-white/5"
-            >
-              <img
-                src={item.image}
-                alt={item.title || ""}
-                className="h-56 w-full object-cover rounded"
-              />
-
-              <h2 className="mt-4 font-bold">{item.title}</h2>
-
-              <p className="text-green-400 mt-2">
-                {item.price?.value ? `₹${item.price.value}` : "Price unavailable"}
+            <div key={item.asin} className="sym-panel p-4 flex flex-col">
+              <div className="h-52 bg-sym-ink border border-white/15 overflow-hidden flex items-center justify-center">
+                <img src={item.image} alt={item.title || ''} className="h-full w-full object-contain p-2" />
+              </div>
+              <h3 className="mt-4 font-semibold text-sm text-sym-ink line-clamp-2">{item.title}</h3>
+              <p className="font-mono text-[#7cc09e] font-bold mt-2">
+                {item.price?.value ? `₹${item.price.value}` : 'Price unavailable'}
               </p>
-
               <button
                 type="button"
                 disabled={Boolean(importingUrl)}
                 onClick={() => importProduct(itemUrl)}
-                className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded mt-4 disabled:opacity-50"
+                className="btn-primary mt-auto w-full py-2.5"
+                style={{ marginTop: '1rem' }}
               >
-                {importingUrl === itemUrl ? "Importing..." : "Import Product"}
+                {importingUrl === itemUrl ? 'Importing...' : 'Import Product'}
               </button>
             </div>
           );

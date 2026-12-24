@@ -1,20 +1,22 @@
 const ITEMS = [
   'FREE SHIPPING ABOVE ₹999',
-  'PREMIUM QUALITY GUARANTEED',
+  'VERIFIED QUALITY CHECK',
   '7 DAY RETURNS',
   'NEW DROPS WEEKLY',
-  'WORLDWIDE DELIVERY',
+  'RAZORPAY SECURED CHECKOUT',
 ];
 
 const Marquee = () => {
   const doubled = [...ITEMS, ...ITEMS];
   return (
-    <div className="bg-accent py-3 overflow-hidden">
+    <div className="bg-sym-forest border-b-2 border-sym-void py-3 overflow-hidden" role="marquee" aria-label="Store announcements">
       <div className="flex gap-10 whitespace-nowrap animate-marquee w-max">
         {doubled.map((item, i) => (
           <span key={i} className="flex items-center gap-10">
-            <span className="text-[11px] font-bold tracking-[0.25em] uppercase text-white">{item}</span>
-            <span className="text-white/40">✦</span>
+            <span className="font-mono text-[11px] font-bold tracking-[0.26em] uppercase text-sym-ink">
+              {item}
+            </span>
+            <span className="w-2 h-2 bg-sym-crimson inline-block" aria-hidden="true" />
           </span>
         ))}
       </div>

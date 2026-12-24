@@ -1,21 +1,12 @@
-.btn-primary{
-
-background:#0B0B0B;
-
-color:white;
-
-border-radius:12px;
-
-padding:12px 24px;
-
-transition:.3s;
-
+.btn-primary {
+  background: #2D493B;
+  color: #F2F1EC;
+  border-radius: 2px;
+  padding: 12px 24px;
+  transition: 0.2s;
 }
 
-.btn-primary:hover{
-
-background:#D4AF37;
-
-color:black;
-
+.btn-primary:hover {
+  background: #3B614E;
+  color: #F2F1EC;
 }
