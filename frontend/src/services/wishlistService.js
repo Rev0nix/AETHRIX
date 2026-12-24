@@ -1,5 +1,6 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db, serializeDoc } from '../lib/firebase';
+import { resolveWishlistItemsWithClient } from '../utils/catalogHelpers';
 
 export const wishlistService = {
   async getWishlist() {
@@ -9,21 +10,13 @@ export const wishlistService = {
     const snap = await getDocs(collection(db, 'users', user.uid, 'wishlist'));
     if (snap.empty) return { items: [] };
 
-    const entries = await Promise.all(
-      snap.docs.map(async (wDoc) => {
-        const productSnap = await getDoc(doc(db, 'products', wDoc.id));
-        if (!productSnap.exists()) return null;
-        const product = serializeDoc(productSnap);
-        if (!product || product.isActive === false) return null;
-        return {
-          _id: wDoc.id,
-          product,
-          addedAt: wDoc.data().addedAt,
-        };
-      })
-    );
+    const items = await resolveWishlistItemsWithClient({
+      wishlistDocs: snap.docs,
+      getProductDoc: (productId) => getDoc(doc(db, 'products', productId)),
+      serialize: serializeDoc,
+    });
 
-    return { items: entries.filter(Boolean) };
+    return { items };
   },
 
   async addToWishlist(productId) {

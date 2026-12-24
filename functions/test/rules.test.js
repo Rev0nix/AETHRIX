@@ -7,7 +7,7 @@ const {
   assertFails,
   assertSucceeds,
 } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, limit } = require('firebase/firestore');
 const { ref, uploadBytes, getBytes } = require('firebase/storage');
 
 const FIRESTORE_HOST = process.env.FIRESTORE_EMULATOR_HOST;
@@ -43,6 +43,7 @@ test('Firestore & Storage Security Rules suite', { skip: !FIRESTORE_HOST }, asyn
     const adminDb = ctx.firestore();
     await setDoc(doc(adminDb, 'products', 'prod-active'), {
       name: 'Active Earbuds',
+      slug: 'active-earbuds',
       category: 'electronics',
       price: 2999,
       stock: 10,
@@ -50,6 +51,7 @@ test('Firestore & Storage Security Rules suite', { skip: !FIRESTORE_HOST }, asyn
     });
     await setDoc(doc(adminDb, 'products', 'prod-inactive'), {
       name: 'Hidden Draft',
+      slug: 'hidden-draft',
       category: 'electronics',
       price: 999,
       stock: 5,
@@ -108,8 +110,36 @@ test('Firestore & Storage Security Rules suite', { skip: !FIRESTORE_HOST }, asyn
 
   await t.test('Products: active readable publicly, inactive readable only by admin, client writes denied', async () => {
     await assertSucceeds(getDoc(doc(anonDb, 'products', 'prod-active')));
+    await assertSucceeds(getDoc(doc(user1Db, 'products', 'prod-active')));
     await assertFails(getDoc(doc(anonDb, 'products', 'prod-inactive')));
+    await assertFails(getDoc(doc(user1Db, 'products', 'prod-inactive')));
     await assertSucceeds(getDoc(doc(adminDb, 'products', 'prod-inactive')));
+    // Strict rule keeps direct missing-document reads denied (no existence oracle)
+    await assertFails(getDoc(doc(anonDb, 'products', 'nonexistent-product')));
+    // Active slug lookup succeeds; inactive slug lookup yields no accessible result
+    const activeSlugSnap = await assertSucceeds(
+      getDocs(
+        query(
+          collection(anonDb, 'products'),
+          where('isActive', '==', true),
+          where('slug', '==', 'active-earbuds'),
+          limit(1)
+        )
+      )
+    );
+    assert.equal(activeSlugSnap.size, 1);
+    assert.equal(activeSlugSnap.docs[0].id, 'prod-active');
+    const inactiveSlugSnap = await assertSucceeds(
+      getDocs(
+        query(
+          collection(anonDb, 'products'),
+          where('isActive', '==', true),
+          where('slug', '==', 'hidden-draft'),
+          limit(1)
+        )
+      )
+    );
+    assert.equal(inactiveSlugSnap.empty, true);
     await assertFails(setDoc(doc(user1Db, 'products', 'prod-hack'), { name: 'Hack', isActive: true, price: 0 }));
     await assertFails(setDoc(doc(adminDb, 'products', 'prod-hack'), { name: 'AdminClient', isActive: true, price: 10 }));
   });
@@ -206,7 +236,27 @@ test('Firestore & Storage Security Rules suite', { skip: !FIRESTORE_HOST }, asyn
     );
   });
 
-  await t.test('Reviews: 1 per user, verifiedPurchase must start false, active users only, owner/admin delete only', async () => {
+  await t.test('Reviews: 1 per user, active parent product required, verifiedPurchase must start false, active users only, owner/admin delete only', async () => {
+    await assertFails(
+      setDoc(doc(user1Db, 'products', 'nonexistent-product', 'reviews', 'user-1'), {
+        productId: 'nonexistent-product',
+        userId: 'user-1',
+        name: 'User One',
+        rating: 5,
+        comment: 'Missing parent!',
+        verifiedPurchase: false,
+      })
+    );
+    await assertFails(
+      setDoc(doc(user1Db, 'products', 'prod-inactive', 'reviews', 'user-1'), {
+        productId: 'prod-inactive',
+        userId: 'user-1',
+        name: 'User One',
+        rating: 5,
+        comment: 'Inactive parent!',
+        verifiedPurchase: false,
+      })
+    );
     await assertFails(
       setDoc(doc(user1Db, 'products', 'prod-active', 'reviews', 'user-1'), {
         productId: 'prod-active',
@@ -215,6 +265,26 @@ test('Firestore & Storage Security Rules suite', { skip: !FIRESTORE_HOST }, asyn
         rating: 5,
         comment: 'Great!',
         verifiedPurchase: true,
+      })
+    );
+    await assertFails(
+      setDoc(doc(user1Db, 'products', 'prod-active', 'reviews', 'user-2'), {
+        productId: 'prod-active',
+        userId: 'user-1',
+        name: 'User One',
+        rating: 5,
+        comment: 'Wrong doc id!',
+        verifiedPurchase: false,
+      })
+    );
+    await assertFails(
+      setDoc(doc(user1Db, 'products', 'prod-active', 'reviews', 'user-1'), {
+        productId: 'prod-active',
+        userId: 'user-2',
+        name: 'User One',
+        rating: 5,
+        comment: 'Spoofed userId!',
+        verifiedPurchase: false,
       })
     );
     await assertFails(

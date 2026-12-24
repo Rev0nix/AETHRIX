@@ -11,6 +11,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { auth, db, normalizeFirebaseError, serializeDoc } from '../lib/firebase';
+import { getProductByIdOrSlugWithClient } from '../utils/catalogHelpers';
 
 const productsCol = () => collection(db, 'products');
 
@@ -110,20 +111,15 @@ export const productService = {
   },
 
   async getById(idOrSlug) {
-    if (!idOrSlug) return null;
-    const directSnap = await getDoc(doc(db, 'products', idOrSlug));
-    if (directSnap.exists()) {
-      const prod = serializeDoc(directSnap);
-      if (prod.isActive !== false) return prod;
-    }
-
-    const bySlugSnap = await getDocs(
-      query(productsCol(), where('isActive', '==', true), where('slug', '==', idOrSlug), limit(1))
-    );
-    if (!bySlugSnap.empty) {
-      return serializeDoc(bySlugSnap.docs[0]);
-    }
-    return null;
+    return getProductByIdOrSlugWithClient({
+      idOrSlug,
+      getByIdDoc: (id) => getDoc(doc(db, 'products', id)),
+      queryBySlug: (slug) =>
+        getDocs(
+          query(productsCol(), where('isActive', '==', true), where('slug', '==', slug), limit(1))
+        ),
+      serialize: serializeDoc,
+    });
   },
 
   async getFeatured() {
