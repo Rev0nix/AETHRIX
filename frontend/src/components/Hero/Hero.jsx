@@ -36,35 +36,7 @@ const Hero = () => {
   };
 
   return (
-    <section className="relative overflow-hidden bg-sym-charcoal sym-grid-bg border-b-2 border-white/15">
-      {/* Subtle organic Symbiote tendril SVG accents */}
-      <svg
-        className="sym-tendril-drift pointer-events-none absolute -top-12 -right-24 w-[520px] h-[520px] opacity-40"
-        viewBox="0 0 500 500"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M480 40C380 80 340 160 280 210C220 260 150 240 80 310"
-          stroke="#2D493B"
-          strokeWidth="22"
-          strokeLinecap="round"
-        />
-        <path
-          d="M490 130C410 170 365 245 290 295C215 345 190 405 140 460"
-          stroke="#A31C1B"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeOpacity="0.8"
-        />
-        <path
-          d="M440 0C360 100 320 130 250 185C180 240 140 310 60 390"
-          stroke="#0d0d0d"
-          strokeWidth="14"
-          strokeLinecap="round"
-        />
-      </svg>
-
+    <section className="relative overflow-hidden sym-ambient-section border-b-2 border-white/15">
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-12 sm:pt-16 pb-16 sm:pb-24">
         {/* Asymmetric brutalist top grid */}
         <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.75fr] gap-8 lg:gap-12 items-end border-b border-white/15 pb-12 sm:pb-16">

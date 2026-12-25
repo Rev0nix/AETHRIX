@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 const About = () => {
   return (
     <div>
-      <div className="bg-sym-void sym-grid-bg py-20 px-6 text-center border-b border-white/15">
+      <div className="sym-ambient-section py-20 px-6 text-center border-b border-white/15">
         <div className="eyebrow mb-4">Our Story</div>
         <h1 className="section-title">About AETHRIX</h1>
         <p className="text-sm sm:text-base text-sym-muted max-w-lg mx-auto mt-5 leading-relaxed">

@@ -25,7 +25,7 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 bg-sym-charcoal sym-grid-bg">
+    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 sym-ambient-bg">
       <div className="sym-panel-gloss sym-corner-marks shadow-[6px_6px_0_#2D493B] p-8 sm:p-10 w-full max-w-sm">
         <div className="flex items-center justify-between mb-4">
           <span className="eyebrow">Command Access</span>

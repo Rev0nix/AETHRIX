@@ -14,7 +14,7 @@ const OrderSuccess = () => {
   const order = location.state?.order;
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 sm:px-6 py-16 bg-sym-charcoal sym-grid-bg">
+    <div className="min-h-[80vh] flex items-center justify-center px-4 sm:px-6 py-16 sym-ambient-bg">
       <div className="max-w-xl w-full text-center sym-panel-gloss sym-corner-marks p-8 sm:p-12 shadow-[6px_6px_0_#2D493B]">
         <div className="w-20 h-20 mx-auto mb-6 bg-sym-forest border-2 border-sym-crimson flex items-center justify-center">
           <TbCircleCheckFilled className="text-5xl text-sym-ink" />

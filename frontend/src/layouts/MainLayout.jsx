@@ -7,7 +7,7 @@ const MainLayout = () => {
   return (
     <div className="min-h-screen flex flex-col bg-sym-charcoal text-sym-ink overflow-x-hidden">
       <Navbar />
-      <main className="flex-1 pt-[70px]">
+      <main className="flex-1 pt-[70px] sym-ambient-bg">
         <Outlet />
       </main>
       <Footer />

@@ -55,7 +55,7 @@ const AdminLayout = () => {
           </button>
         </header>
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-10 bg-sym-charcoal">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-10 sym-ambient-bg">
           <Outlet />
         </main>
       </div>

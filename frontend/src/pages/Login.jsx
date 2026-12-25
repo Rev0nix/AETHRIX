@@ -25,7 +25,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 sm:px-6 py-16 sym-grid-bg">
+    <div className="min-h-[80vh] flex items-center justify-center px-4 sm:px-6 py-16 sym-ambient-bg">
       <div className="sym-panel-gloss sym-corner-marks shadow-[6px_6px_0_#2D493B] p-8 sm:p-10 w-full max-w-sm">
         <div className="eyebrow mb-2">Customer Access</div>
         <h1 className="font-display text-5xl tracking-wider mb-2">Sign In</h1>
