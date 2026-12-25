@@ -28,7 +28,7 @@ const AdminLayout = () => {
   if (!authState.isAdmin) return <Navigate to="/login" replace />;
 
   return (
-    <div className="flex min-h-screen bg-sym-charcoal text-sym-ink overflow-x-hidden">
+    <div className="flex min-h-screen bg-transparent text-sym-ink overflow-x-hidden">
       <Sidebar mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} />
 
       <div className="flex-1 min-w-0 flex flex-col">

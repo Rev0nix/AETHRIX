@@ -67,10 +67,35 @@ body,
   margin: 0;
   padding: 0;
   overflow-x: hidden;
-  background-color: var(--sym-charcoal);
   color: var(--sym-ink);
   font-family: var(--sym-font-body);
   -webkit-font-smoothing: antialiased;
+}
+
+html,
+body {
+  background-color: var(--sym-charcoal);
+}
+
+/* Global viewport-anchored ambient layer (Charcoal #171717 + Forest #2D493B + Crimson #A31C1B) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--sym-charcoal);
+  background-image:
+    radial-gradient(ellipse 72% 66% at 10% 8%, rgba(45, 73, 59, 0.82) 0%, rgba(45, 73, 59, 0.34) 40%, rgba(45, 73, 59, 0.08) 70%, transparent 100%),
+    radial-gradient(ellipse 58% 54% at 68% 36%, rgba(45, 73, 59, 0.32) 0%, rgba(45, 73, 59, 0.08) 55%, transparent 100%),
+    radial-gradient(ellipse 68% 60% at 92% 90%, rgba(163, 28, 27, 0.44) 0%, rgba(163, 28, 27, 0.18) 38%, rgba(163, 28, 27, 0.04) 70%, transparent 100%),
+    radial-gradient(ellipse 46% 42% at 86% 10%, rgba(163, 28, 27, 0.2) 0%, rgba(163, 28, 27, 0.04) 52%, transparent 100%);
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+  background-color: transparent;
 }
 
 html {
@@ -149,17 +174,11 @@ select {
 }
 
 .sym-ambient-bg {
-  background-color: var(--sym-charcoal);
-  background-image:
-    radial-gradient(ellipse 75% 55% at 12% 0%, rgba(45, 73, 59, 0.22) 0%, transparent 65%),
-    radial-gradient(ellipse 48% 42% at 94% 92%, rgba(163, 28, 27, 0.08) 0%, transparent 62%);
+  background-color: transparent;
 }
 
 .sym-ambient-section {
-  background-color: var(--sym-charcoal);
-  background-image:
-    radial-gradient(ellipse 68% 60% at 18% 15%, rgba(45, 73, 59, 0.28) 0%, transparent 68%),
-    radial-gradient(ellipse 42% 45% at 88% 80%, rgba(163, 28, 27, 0.1) 0%, transparent 65%);
+  background-color: rgba(13, 13, 13, 0.18);
 }
 
 .sym-panel {
@@ -202,8 +221,10 @@ select {
 }
 
 .sym-navbar-base {
-  background: rgba(23, 23, 23, 0.85);
-  border-bottom: 1px solid rgba(242, 241, 236, 0.08);
+  background: rgba(13, 13, 13, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(242, 241, 236, 0.1);
 }
 
 /* ==========================================================================
@@ -801,6 +822,10 @@ select {
    ========================================================================== */
 
 @media print {
+  body::before {
+    display: none !important;
+  }
+
   aside,
   nav,
   header,

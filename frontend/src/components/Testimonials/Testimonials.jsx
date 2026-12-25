@@ -23,7 +23,7 @@ const reviews = [
 
 export default function Testimonials() {
   return (
-    <section className="py-16 sm:py-22 px-4 sm:px-6 lg:px-10 bg-sym-charcoal border-b border-white/15">
+    <section className="py-16 sm:py-22 px-4 sm:px-6 lg:px-10 bg-transparent border-b border-white/15">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12">
           <div className="eyebrow mb-3">Field Notes</div>

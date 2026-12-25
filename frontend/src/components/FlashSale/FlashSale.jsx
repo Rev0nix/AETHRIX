@@ -3,7 +3,7 @@ import { TbBolt, TbArrowUpRight } from 'react-icons/tb';
 
 export default function FlashSale() {
   return (
-    <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-10 bg-sym-void border-b border-white/15">
+    <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-10 bg-sym-void/45 border-b border-white/15">
       <div className="max-w-7xl mx-auto sym-panel-crimson p-8 sm:p-12 shadow-[6px_6px_0_#2D493B] relative overflow-hidden">
         <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8">
           <div>

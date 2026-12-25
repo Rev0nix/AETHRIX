@@ -25,7 +25,7 @@ const Invoice = () => {
   const addr = order.shippingAddress || {};
 
   return (
-    <div className="invoice-page bg-sym-charcoal min-h-screen p-4 sm:p-8">
+    <div className="invoice-page min-h-screen p-4 sm:p-8">
       <div className="invoice max-w-4xl mx-auto bg-white text-[#171717] border-2 border-[#171717] shadow-[8px_8px_0_#2D493B] p-6 sm:p-10">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:justify-between gap-4 border-b-2 border-[#171717] pb-6">

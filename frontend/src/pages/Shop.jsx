@@ -85,9 +85,9 @@ const Shop = () => {
   };
 
   return (
-    <div className="bg-sym-charcoal min-h-screen">
+    <div className="min-h-screen">
       {/* Header Band */}
-      <div className="bg-sym-void border-b border-white/15 px-4 sm:px-6 lg:px-10 py-10 sm:py-12">
+      <div className="bg-sym-void/55 border-b border-white/15 px-4 sm:px-6 lg:px-10 py-10 sm:py-12">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
             <div className="eyebrow mb-2">
@@ -146,7 +146,7 @@ const Shop = () => {
       </div>
 
       {/* Controls Bar */}
-      <div className="border-b border-white/15 bg-sym-void/70 px-4 sm:px-6 lg:px-10 py-4">
+      <div className="border-b border-white/15 bg-sym-void/45 px-4 sm:px-6 lg:px-10 py-4">
         <div className="max-w-7xl mx-auto flex flex-wrap gap-3 items-center">
           {(keyword || badge || category || urlMinPrice || urlMaxPrice) && (
             <button

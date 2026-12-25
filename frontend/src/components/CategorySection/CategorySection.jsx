@@ -38,7 +38,7 @@ const CATEGORY_ICONS = {
 
 const CategorySection = () => {
   return (
-    <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-10 bg-sym-charcoal border-b border-white/15">
+    <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-10 bg-transparent border-b border-white/15">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12 sm:mb-14">
           <div className="eyebrow mb-3">Directory / All Departments</div>

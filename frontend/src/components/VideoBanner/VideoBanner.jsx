@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 const VideoBanner = ({ videoSrc = '' }) => {
   return (
-    <section className="relative h-[52vh] min-h-[360px] overflow-hidden flex items-center justify-center bg-sym-void border-b border-white/15">
+    <section className="relative h-[52vh] min-h-[360px] overflow-hidden flex items-center justify-center bg-transparent border-b border-white/15">
       {videoSrc ? (
         <video autoPlay muted loop playsInline className="absolute inset-0 w-full h-full object-cover">
           <source src={videoSrc} type="video/mp4" />

@@ -21,7 +21,7 @@ const Footer = () => {
       : `${import.meta.env.BASE_URL}admin/login`;
 
   return (
-    <footer className="w-full bg-sym-void border-t-2 border-sym-forest overflow-hidden">
+    <footer className="w-full bg-sym-void/85 border-t-2 border-sym-forest overflow-hidden">
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-14 pb-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr] gap-10 pb-12 border-b border-white/15">
           {/* Brand Block */}

@@ -34,7 +34,7 @@ const features = [
 
 export default function WhyChooseUs() {
   return (
-    <section className="py-16 sm:py-22 px-4 sm:px-6 lg:px-10 bg-sym-charcoal border-b border-white/15">
+    <section className="py-16 sm:py-22 px-4 sm:px-6 lg:px-10 bg-transparent border-b border-white/15">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-12 border-b border-white/15 pb-6">
           <div>

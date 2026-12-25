@@ -37,7 +37,7 @@ const Counter = ({ value, suffix }) => {
 
 const LiveStats = () => {
   return (
-    <section className="py-16 px-4 sm:px-6 bg-sym-void border-b border-white/15">
+    <section className="py-16 px-4 sm:px-6 bg-sym-void/45 border-b border-white/15">
       <div className="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-px bg-white/15 border border-white/15">
         {liveStats.map((stat) => (
           <div key={stat.label} className="bg-sym-charcoal p-8 text-center">

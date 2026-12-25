@@ -91,7 +91,7 @@ const Product = () => {
   };
 
   return (
-    <div className="pb-20 bg-sym-charcoal">
+    <div className="pb-20">
       {/* Breadcrumb */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-8 pb-6 font-mono text-[11px] uppercase tracking-[0.14em] text-sym-muted border-b border-white/10">
         <Link to="/" className="hover:text-sym-ink">Home</Link>
