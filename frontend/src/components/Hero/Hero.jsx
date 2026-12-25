@@ -37,9 +37,9 @@ const Hero = () => {
 
   return (
     <section className="relative overflow-hidden sym-ambient-section border-b-2 border-white/15">
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-12 sm:pt-16 pb-16 sm:pb-24">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-16 pb-20 sm:pb-24">
         {/* Asymmetric brutalist top grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.75fr] gap-8 lg:gap-12 items-end border-b border-white/15 pb-12 sm:pb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.75fr] gap-5 sm:gap-8 lg:gap-12 items-end border-b border-white/15 pb-6 sm:pb-16">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
@@ -63,7 +63,7 @@ const Hero = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="sym-panel-gloss sym-corner-marks p-6 sm:p-8"
+            className="sym-panel-gloss sym-corner-marks p-5 sm:p-8"
           >
             <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-sym-muted mb-4">
               Storefront Dispatch
@@ -98,8 +98,8 @@ const Hero = () => {
         </div>
 
         {/* Live Catalog Strip */}
-        <div className="mt-10 sm:mt-12">
-          <div className="flex items-center justify-between mb-6 gap-4">
+        <div className="mt-6 sm:mt-12">
+          <div className="flex items-center justify-between mb-4 sm:mb-6 gap-4">
             <div className="flex items-center gap-3">
               <span className="w-2.5 h-2.5 bg-sym-forest border border-sym-crimson inline-block" aria-hidden="true" />
               <span className="font-mono text-xs uppercase tracking-[0.22em] text-sym-ink font-bold">
@@ -128,7 +128,7 @@ const Hero = () => {
                 </div>
               ))
             ) : products.length === 0 ? (
-              <div className="md:col-span-3 sym-panel p-10 text-center">
+              <div className="sm:col-span-2 md:col-span-3 sym-panel px-6 sm:px-10 py-5 sm:py-10 text-center">
                 <p className="font-mono text-xs uppercase tracking-[0.18em] text-sym-muted mb-5">
                   No active products in catalog right now.
                 </p>

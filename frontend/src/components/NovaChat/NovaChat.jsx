@@ -48,7 +48,7 @@ const NovaChat = () => {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? 'Close Nova assistant' : 'Open Nova assistant'}
-        className="fixed bottom-5 right-5 z-[150] w-12 h-12 bg-sym-forest hover:bg-sym-crimson border-2 border-sym-ink/30 text-sym-ink shadow-[4px_4px_0_#0d0d0d] flex items-center justify-center text-xl transition-colors"
+        className="fixed bottom-[calc(0.875rem+env(safe-area-inset-bottom,0px))] right-[calc(0.875rem+env(safe-area-inset-right,0px))] md:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] md:right-[calc(1.25rem+env(safe-area-inset-right,0px))] z-[150] w-11 h-11 md:w-12 md:h-12 bg-sym-forest hover:bg-sym-crimson border-2 border-sym-ink/30 text-sym-ink shadow-[4px_4px_0_#0d0d0d] flex items-center justify-center text-lg md:text-xl transition-colors"
       >
         {open ? <TbX /> : <TbMessageCircle />}
       </button>
@@ -60,7 +60,7 @@ const NovaChat = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-20 right-5 z-[150] w-[330px] max-w-[calc(100vw-2.5rem)] h-[440px] bg-sym-void border-2 border-sym-forest shadow-[6px_6px_0_#070707] flex flex-col overflow-hidden"
+            className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] right-[calc(0.875rem+env(safe-area-inset-right,0px))] md:bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:right-[calc(1.25rem+env(safe-area-inset-right,0px))] z-[150] w-[330px] max-w-[calc(100vw-1.75rem-env(safe-area-inset-right,0px))] h-[440px] max-h-[calc(100vh-5.5rem-env(safe-area-inset-bottom,0px))] bg-sym-void border-2 border-sym-forest shadow-[6px_6px_0_#070707] flex flex-col overflow-hidden"
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-white/15 bg-sym-charcoal">
               <div className="flex items-center gap-3">
