@@ -1,6 +1,8 @@
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
   signOut,
   updateProfile as fbUpdateProfile,
   sendPasswordResetEmail,
@@ -8,12 +10,24 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db, callFunction, normalizeFirebaseError, serializeDoc } from '../lib/firebase';
+import { configureGoogleProvider, createGoogleSignInRunner } from '../utils/googleAuthHelpers';
 
 function buildClientResetUrl() {
   if (typeof window === 'undefined') return undefined;
   const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
   return `${window.location.origin}${base}/login`;
 }
+
+const runGoogleSignIn = createGoogleSignInRunner({
+  signInPopup: () => {
+    const provider = configureGoogleProvider(new GoogleAuthProvider());
+    return signInWithPopup(auth, provider);
+  },
+  syncProfile: (payload) => callFunction('syncUserProfile', payload),
+  getIdTokenResult: (user, forceRefresh) => user.getIdTokenResult(forceRefresh),
+  signOutUser: () => signOut(auth),
+  normalizeError: normalizeFirebaseError,
+});
 
 export const authService = {
   async register({ name, email, password, phone }) {
@@ -58,6 +72,10 @@ export const authService = {
     } catch (err) {
       throw normalizeFirebaseError(err, 'Invalid email or password');
     }
+  },
+
+  async loginWithGoogle() {
+    return runGoogleSignIn();
   },
 
   async logout() {

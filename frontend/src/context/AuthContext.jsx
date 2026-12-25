@@ -37,6 +37,12 @@ export const AuthProvider = ({ children }) => {
     return data;
   }, []);
 
+  const loginWithGoogle = useCallback(async () => {
+    const data = await authService.loginWithGoogle();
+    setUser(data);
+    return data;
+  }, []);
+
   const register = useCallback(async (payload) => {
     const data = await authService.register(payload);
     setUser(data);
@@ -60,6 +66,7 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: !!user,
         isAdmin: user?.isAdmin === true || user?.role === 'admin',
         login,
+        loginWithGoogle,
         register,
         logout,
         updateUser,

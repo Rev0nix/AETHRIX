@@ -54,6 +54,13 @@ const AUTH_MESSAGES = {
   'auth/too-many-requests': 'Too many attempts. Please try again later.',
   'auth/expired-action-code': 'This reset link has expired.',
   'auth/invalid-action-code': 'This reset link is invalid or has already been used.',
+  'auth/popup-closed-by-user': 'Google sign-in was cancelled before completion.',
+  'auth/cancelled-popup-request': 'Google sign-in was cancelled because another sign-in window was opened.',
+  'auth/popup-blocked': 'Pop-up was blocked by your browser. Please allow pop-ups for this site and try again.',
+  'auth/account-exists-with-different-credential': 'An account already exists with this email using a different sign-in method. Please sign in with your email and password.',
+  'auth/operation-not-allowed': 'Google sign-in is not enabled yet. Please sign in with your email and password.',
+  'auth/unauthorized-domain': 'This domain is not authorized for Google sign-in. Please contact support.',
+  'auth/network-request-failed': 'Network error occurred during sign-in. Please check your connection and try again.',
 };
 
 export function normalizeFirebaseError(err, fallback = 'Something went wrong') {
