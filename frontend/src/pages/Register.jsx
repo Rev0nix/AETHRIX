@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import GoogleAuthButton from '../components/ui/GoogleAuthButton/GoogleAuthButton';
+import IndianPhoneInput from '../components/ui/IndianPhoneInput/IndianPhoneInput';
 import { resolvePostAuthRedirect } from '../utils/googleAuthHelpers';
+import { validateIndianPhone } from '../utils/phoneHelpers';
 
 const Register = () => {
   const { register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
+  const [phoneError, setPhoneError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -20,13 +23,19 @@ const Register = () => {
     e.preventDefault();
     if (isBusy) return;
     setError('');
+    setPhoneError('');
+    const phoneCheck = validateIndianPhone(form.phone, { required: false });
+    if (!phoneCheck.valid) {
+      setPhoneError(phoneCheck.error);
+      return;
+    }
     if (form.password.length < 8) {
       setError('Password must be at least 8 characters');
       return;
     }
     setLoading(true);
     try {
-      await register(form);
+      await register({ ...form, phone: phoneCheck.value });
       navigate(redirectTo);
     } catch (err) {
       setError(err.message || 'Registration failed');
@@ -86,6 +95,18 @@ const Register = () => {
               className="sym-input"
             />
           </div>
+          <IndianPhoneInput
+            id="reg-phone"
+            name="phone"
+            label="Mobile Number"
+            value={form.phone}
+            onChange={(phone) => {
+              setPhoneError('');
+              setForm((f) => ({ ...f, phone }));
+            }}
+            error={phoneError}
+            disabled={isBusy}
+          />
           <div className="mb-6">
             <label className="sym-label" htmlFor="reg-password">Password</label>
             <input

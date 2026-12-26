@@ -6,6 +6,10 @@ import { useCart } from '../hooks/useCart';
 import { authService } from '../services/authService';
 import { orderService } from '../services/orderService';
 import SymbioteToggle from '../components/ui/SymbioteToggle/SymbioteToggle';
+import IndianPhoneInput from '../components/ui/IndianPhoneInput/IndianPhoneInput';
+import LocationSelectors from '../components/ui/LocationSelectors/LocationSelectors';
+import { validateIndianPhone } from '../utils/phoneHelpers';
+import { validateLocationSelection } from '../utils/locationHelpers';
 
 const TABS = ['overview', 'orders', 'wishlist', 'addresses', 'settings'];
 
@@ -15,8 +19,9 @@ const EMPTY_ADDRESS = {
   phone: '',
   line1: '',
   line2: '',
-  city: '',
   state: '',
+  district: '',
+  city: '',
   pincode: '',
   isDefault: false,
 };
@@ -31,7 +36,11 @@ const Profile = () => {
   const [settingsForm, setSettingsForm] = useState({ name: user?.name || '', phone: user?.phone || '' });
   const [saved, setSaved] = useState(false);
   const [settingsWarning, setSettingsWarning] = useState('');
+  const [settingsPhoneError, setSettingsPhoneError] = useState('');
   const [addressForm, setAddressForm] = useState(EMPTY_ADDRESS);
+  const [addressPhoneError, setAddressPhoneError] = useState('');
+  const [addressLocationError, setAddressLocationError] = useState('');
+  const [addressLocationManual, setAddressLocationManual] = useState(false);
   const [addingAddress, setAddingAddress] = useState(false);
 
   useEffect(() => {
@@ -55,8 +64,21 @@ const Profile = () => {
   const handleSettingsSave = async (e) => {
     e.preventDefault();
     setSettingsWarning('');
+    setSettingsPhoneError('');
+    const phoneCheck = validateIndianPhone(settingsForm.phone, {
+      required: false,
+      existingValue: user?.phone || '',
+      allowUnchangedLegacy: true,
+    });
+    if (!phoneCheck.valid) {
+      setSettingsPhoneError(phoneCheck.error);
+      return;
+    }
     try {
-      const updated = await authService.updateProfile(settingsForm);
+      const updated = await authService.updateProfile({
+        name: settingsForm.name,
+        phone: phoneCheck.value,
+      });
       const { authDisplayNameSynced, authSyncWarning, ...profileData } = updated || {};
       updateUser(profileData);
       if (authDisplayNameSynced === false && authSyncWarning) {
@@ -73,11 +95,37 @@ const Profile = () => {
 
   const handleAddAddress = async (e) => {
     e.preventDefault();
+    setAddressPhoneError('');
+    setAddressLocationError('');
+
+    const phoneCheck = validateIndianPhone(addressForm.phone, { required: true });
+    if (!phoneCheck.valid) {
+      setAddressPhoneError(phoneCheck.error);
+      return;
+    }
+
+    const locCheck = validateLocationSelection({
+      state: addressForm.state,
+      district: addressForm.district,
+      city: addressForm.city,
+      manual: addressLocationManual,
+    });
+    if (!locCheck.valid) {
+      setAddressLocationError(locCheck.error);
+      return;
+    }
+
     setAddingAddress(true);
     try {
-      const addresses = await authService.addAddress(addressForm);
+      // Omit `district` from Firestore payload to stay strictly within deployed firestore.rules allowedKeys.
+      const { district: _district, ...firestoreAddress } = addressForm;
+      const addresses = await authService.addAddress({
+        ...firestoreAddress,
+        phone: phoneCheck.value,
+      });
       updateUser({ addresses });
       setAddressForm(EMPTY_ADDRESS);
+      setAddressLocationManual(false);
     } catch (err) {
       alert(err.message || 'Could not save address');
     } finally {
@@ -276,13 +324,17 @@ const Profile = () => {
                   className="sym-input"
                 />
               </div>
-              <input
+              <IndianPhoneInput
+                id="addr-phone"
+                name="phone"
+                label="Mobile Number"
                 required
-                placeholder="Phone Number"
-                aria-label="Phone number"
                 value={addressForm.phone}
-                onChange={(e) => setAddressForm((f) => ({ ...f, phone: e.target.value }))}
-                className="sym-input"
+                onChange={(phone) => {
+                  setAddressPhoneError('');
+                  setAddressForm((f) => ({ ...f, phone }));
+                }}
+                error={addressPhoneError}
               />
               <input
                 required
@@ -299,24 +351,24 @@ const Profile = () => {
                 onChange={(e) => setAddressForm((f) => ({ ...f, line2: e.target.value }))}
                 className="sym-input"
               />
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <LocationSelectors
+                idPrefix="addr"
+                state={addressForm.state}
+                district={addressForm.district}
+                city={addressForm.city}
+                manual={addressLocationManual}
+                error={addressLocationError}
+                required
+                onChange={({ state, district, city, manual }) => {
+                  setAddressLocationError('');
+                  setAddressLocationManual(Boolean(manual));
+                  setAddressForm((f) => ({ ...f, state, district, city }));
+                }}
+              />
+              <div className="max-w-[200px]">
+                <label className="sym-label" htmlFor="addr-pincode">Pincode</label>
                 <input
-                  required
-                  placeholder="City"
-                  aria-label="City"
-                  value={addressForm.city}
-                  onChange={(e) => setAddressForm((f) => ({ ...f, city: e.target.value }))}
-                  className="sym-input"
-                />
-                <input
-                  required
-                  placeholder="State"
-                  aria-label="State"
-                  value={addressForm.state}
-                  onChange={(e) => setAddressForm((f) => ({ ...f, state: e.target.value }))}
-                  className="sym-input"
-                />
-                <input
+                  id="addr-pincode"
                   required
                   placeholder="Pincode"
                   aria-label="Pincode"
@@ -362,15 +414,19 @@ const Profile = () => {
                   className="sym-input"
                 />
               </div>
-              <div className="mb-6">
-                <label className="sym-label" htmlFor="profile-phone">Phone</label>
-                <input
-                  id="profile-phone"
-                  value={settingsForm.phone}
-                  onChange={(e) => setSettingsForm((f) => ({ ...f, phone: e.target.value }))}
-                  className="sym-input"
-                />
-              </div>
+              <IndianPhoneInput
+                id="profile-phone"
+                name="phone"
+                label="Mobile Number"
+                value={settingsForm.phone}
+                existingValue={user?.phone || ''}
+                allowUnchangedLegacy
+                onChange={(phone) => {
+                  setSettingsPhoneError('');
+                  setSettingsForm((f) => ({ ...f, phone }));
+                }}
+                error={settingsPhoneError}
+              />
               <button type="submit" className="btn-primary">
                 {saved ? 'Saved ✓' : 'Save Changes →'}
               </button>

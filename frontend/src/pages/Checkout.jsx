@@ -3,6 +3,10 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../hooks/useCart';
 import { useAuth } from '../hooks/useAuth';
 import { orderService, couponService } from '../services/orderService';
+import IndianPhoneInput from '../components/ui/IndianPhoneInput/IndianPhoneInput';
+import LocationSelectors from '../components/ui/LocationSelectors/LocationSelectors';
+import { resolveSavedAddressPhone, validateIndianPhone } from '../utils/phoneHelpers';
+import { resolveLegacyAddressLocation, validateLocationSelection } from '../utils/locationHelpers';
 
 const loadRazorpayScript = () =>
   new Promise((resolve) => {
@@ -25,10 +29,15 @@ const Checkout = () => {
     email: user?.email || '',
     phone: user?.phone || '',
     address: '',
-    city: '',
     state: '',
+    district: '',
+    city: '',
     pincode: '',
   });
+  const [phoneError, setPhoneError] = useState('');
+  const [locationError, setLocationError] = useState('');
+  const [locationManual, setLocationManual] = useState(false);
+  const [locationNote, setLocationNote] = useState('');
   const [coupon, setCoupon] = useState('');
   const [couponMsg, setCouponMsg] = useState('');
   const [processing, setProcessing] = useState(false);
@@ -37,15 +46,21 @@ const Checkout = () => {
   const fillFromAddress = (addr) => {
     if (!addr) return;
     const parts = (addr.fullName || '').trim().split(/\s+/);
+    const resolved = resolveLegacyAddressLocation(addr);
+    setPhoneError('');
+    setLocationError('');
+    setLocationManual(resolved.manual);
+    setLocationNote(resolved.note);
     setForm((prev) => ({
       ...prev,
       firstName: parts[0] || '',
       lastName: parts.slice(1).join(' '),
       email: user?.email || prev.email,
-      phone: addr.phone || prev.phone,
+      phone: resolveSavedAddressPhone(addr),
       address: [addr.line1, addr.line2].filter(Boolean).join(', '),
-      city: addr.city || '',
-      state: addr.state || '',
+      state: resolved.state,
+      district: resolved.district,
+      city: resolved.city,
       pincode: addr.pincode || '',
     }));
   };
@@ -157,6 +172,26 @@ const Checkout = () => {
 
   const handlePay = async (e) => {
     e.preventDefault();
+    setPhoneError('');
+    setLocationError('');
+
+    const phoneCheck = validateIndianPhone(form.phone, { required: true });
+    if (!phoneCheck.valid) {
+      setPhoneError(phoneCheck.error);
+      return;
+    }
+
+    const locCheck = validateLocationSelection({
+      state: form.state,
+      district: form.district,
+      city: form.city,
+      manual: locationManual,
+    });
+    if (!locCheck.valid) {
+      setLocationError(locCheck.error);
+      return;
+    }
+
     setProcessing(true);
     try {
       if (paymentMethod === 'cod') {
@@ -219,11 +254,39 @@ const Checkout = () => {
           <Input label="Last Name" name="lastName" value={form.lastName} onChange={handleChange} required />
         </div>
         <Input label="Email" name="email" type="email" value={form.email} onChange={handleChange} required />
-        <Input label="Phone" name="phone" value={form.phone} onChange={handleChange} required />
+        <IndianPhoneInput
+          id="checkout-phone"
+          name="phone"
+          label="Mobile Number"
+          required
+          value={form.phone}
+          onChange={(phone) => {
+            setPhoneError('');
+            setForm((f) => ({ ...f, phone }));
+          }}
+          error={phoneError}
+        />
         <Input label="Address" name="address" value={form.address} onChange={handleChange} required />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Input label="City" name="city" value={form.city} onChange={handleChange} required />
-          <Input label="State" name="state" value={form.state} onChange={handleChange} required />
+        <LocationSelectors
+          idPrefix="checkout"
+          state={form.state}
+          district={form.district}
+          city={form.city}
+          manual={locationManual}
+          manualNote={locationNote}
+          error={locationError}
+          required
+          onChange={({ state, district, city, manual }) => {
+            setLocationError('');
+            const nextManual = Boolean(manual);
+            setLocationManual(nextManual);
+            if (!nextManual || (state !== form.state || city !== form.city)) {
+              setLocationNote('');
+            }
+            setForm((f) => ({ ...f, state, district, city }));
+          }}
+        />
+        <div className="max-w-[220px]">
           <Input label="Pincode" name="pincode" value={form.pincode} onChange={handleChange} required />
         </div>
 
