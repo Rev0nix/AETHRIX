@@ -2,6 +2,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator, httpsCallable } from 'firebase/functions';
+import { buildNormalizedFirebaseError } from '../utils/firebaseErrors';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -43,23 +44,12 @@ if (
   emulatorsConnected = true;
 }
 
-const AUTH_MESSAGES = {
-  'auth/invalid-email': 'Please enter a valid email address',
-  'auth/user-not-found': 'Invalid email or password',
-  'auth/wrong-password': 'Invalid email or password',
-  'auth/invalid-credential': 'Invalid email or password',
-  'auth/user-disabled': 'This account has been deactivated',
-  'auth/too-many-requests': 'Too many attempts. Please try again later.',
-};
-
 export function normalizeFirebaseError(err, fallback = 'Request failed') {
-  if (!err) return new Error(fallback);
-  if (err.code && AUTH_MESSAGES[err.code]) {
-    return new Error(AUTH_MESSAGES[err.code]);
+  const normalized = buildNormalizedFirebaseError(err, fallback);
+  if (import.meta.env.DEV && err && err.code) {
+    console.warn(`[Firebase:${err.code}]`, err.message || fallback);
   }
-  const rawMessage = typeof err.message === 'string' ? err.message : fallback;
-  const cleaned = rawMessage.replace(/^Firebase:\s*/i, '').replace(/\s*\([^)]+\)\.?$/, '').trim();
-  return new Error(cleaned || fallback);
+  return normalized;
 }
 
 export async function callFunction(name, payload = {}) {

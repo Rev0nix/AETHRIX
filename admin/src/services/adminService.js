@@ -2,6 +2,7 @@ import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebas
 import { collection, doc, getDoc, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { auth, db, callFunction, normalizeFirebaseError, serializeDoc } from '../lib/firebase';
 import { uploadProductImagesWithClient, deleteProductImageWithClient } from '../utils/productImages';
+import { projectCustomerList } from '../utils/customerHelpers';
 
 export const adminService = {
   async login(email, password) {
@@ -116,8 +117,18 @@ export const adminService = {
   },
   updateOrderStatus: (orderId, data) => callFunction('adminUpdateOrderStatus', { orderId, ...data }),
 
-  // Customers
-  listUsers: (limitCount = 100) => callFunction('adminListUsers', { limit: limitCount }),
+  // Customers (direct Firestore read governed by firestore.rules `isAdmin()`)
+  async listUsers(limitCount = 100) {
+    try {
+      const safeLimit = Math.min(200, Math.max(1, Number(limitCount) || 100));
+      const snap = await getDocs(
+        query(collection(db, 'users'), orderBy('createdAt', 'desc'), limit(safeLimit))
+      );
+      return projectCustomerList(snap.docs);
+    } catch (err) {
+      throw normalizeFirebaseError(err, 'Failed to load customers');
+    }
+  },
   updateUser: (uid, updates) => callFunction('adminUpdateUser', { uid, ...updates }),
 
   // Coupons
