@@ -8,9 +8,15 @@ import {
   sendPasswordResetEmail,
   confirmPasswordReset,
 } from 'firebase/auth';
-import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db, callFunction, normalizeFirebaseError, serializeDoc } from '../lib/firebase';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { auth, db, normalizeFirebaseError, serializeDoc } from '../lib/firebase';
 import { configureGoogleProvider, createGoogleSignInRunner } from '../utils/googleAuthHelpers';
+import {
+  createProfileSyncCoordinator,
+  resolveClaimsAuthorization,
+  runWithSignOutOnError,
+  updateOwnProfileWithClient,
+} from '../utils/profileHelpers';
 
 function buildClientResetUrl() {
   if (typeof window === 'undefined') return undefined;
@@ -18,12 +24,33 @@ function buildClientResetUrl() {
   return `${window.location.origin}${base}/login`;
 }
 
+async function getUserProfileDoc(uid) {
+  const snap = await getDoc(doc(db, 'users', uid));
+  return snap.exists() ? serializeDoc(snap) : null;
+}
+
+const profileSync = createProfileSyncCoordinator({
+  getUserDoc: getUserProfileDoc,
+  createUserDoc: (uid, payload) => setDoc(doc(db, 'users', uid), payload),
+  updateUserDoc: (uid, updates) => updateDoc(doc(db, 'users', uid), updates),
+  serverTimestamp,
+});
+
+async function ensureSparkUserProfile(fbUser, { name = '', phone = '' } = {}, { signOutOnError = true } = {}) {
+  return profileSync.ensureProfile(
+    fbUser,
+    { name, phone },
+    { signOutUser: signOutOnError ? () => signOut(auth) : undefined }
+  );
+}
+
 const runGoogleSignIn = createGoogleSignInRunner({
   signInPopup: () => {
     const provider = configureGoogleProvider(new GoogleAuthProvider());
     return signInWithPopup(auth, provider);
   },
-  syncProfile: (payload) => callFunction('syncUserProfile', payload),
+  syncProfile: (payload, fbUser) =>
+    ensureSparkUserProfile(fbUser || auth.currentUser, payload, { signOutOnError: false }),
   getIdTokenResult: (user, forceRefresh) => user.getIdTokenResult(forceRefresh),
   signOutUser: () => signOut(auth),
   normalizeError: normalizeFirebaseError,
@@ -33,21 +60,25 @@ export const authService = {
   async register({ name, email, password, phone }) {
     try {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-      if (name?.trim()) {
-        await fbUpdateProfile(cred.user, { displayName: name.trim() });
-      }
-      const profile = await callFunction('syncUserProfile', {
-        name: name?.trim() || '',
-        phone: phone?.trim() || '',
-      });
-      const tokenResult = await cred.user.getIdTokenResult(true);
-      return {
-        _id: cred.user.uid,
-        id: cred.user.uid,
-        ...profile,
-        role: tokenResult.claims?.role || profile?.role || 'customer',
-        isAdmin: tokenResult.claims?.admin === true || tokenResult.claims?.role === 'admin',
-      };
+      return await runWithSignOutOnError(async () => {
+        if (name?.trim()) {
+          await fbUpdateProfile(cred.user, { displayName: name.trim() });
+        }
+        const profile = await ensureSparkUserProfile(
+          cred.user,
+          { name: name?.trim() || '', phone: phone?.trim() || '' },
+          { signOutOnError: false }
+        );
+        const tokenResult = await cred.user.getIdTokenResult(true);
+        const authz = resolveClaimsAuthorization(tokenResult);
+        return {
+          _id: cred.user.uid,
+          id: cred.user.uid,
+          ...profile,
+          role: authz.role,
+          isAdmin: authz.isAdmin,
+        };
+      }, () => signOut(auth));
     } catch (err) {
       throw normalizeFirebaseError(err, 'Registration failed');
     }
@@ -56,19 +87,18 @@ export const authService = {
   async login({ email, password }) {
     try {
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-      const profile = await callFunction('syncUserProfile', {});
-      if (profile?.isActive === false) {
-        await signOut(auth);
-        throw new Error('This account has been deactivated');
-      }
-      const tokenResult = await cred.user.getIdTokenResult(true);
-      return {
-        _id: cred.user.uid,
-        id: cred.user.uid,
-        ...profile,
-        role: tokenResult.claims?.role || profile?.role || 'customer',
-        isAdmin: tokenResult.claims?.admin === true || tokenResult.claims?.role === 'admin',
-      };
+      return await runWithSignOutOnError(async () => {
+        const profile = await ensureSparkUserProfile(cred.user, {}, { signOutOnError: false });
+        const tokenResult = await cred.user.getIdTokenResult(true);
+        const authz = resolveClaimsAuthorization(tokenResult);
+        return {
+          _id: cred.user.uid,
+          id: cred.user.uid,
+          ...profile,
+          role: authz.role,
+          isAdmin: authz.isAdmin,
+        };
+      }, () => signOut(auth));
     } catch (err) {
       throw normalizeFirebaseError(err, 'Invalid email or password');
     }
@@ -86,21 +116,17 @@ export const authService = {
     const user = auth.currentUser;
     if (!user) return null;
     try {
-      const snap = await getDoc(doc(db, 'users', user.uid));
-      const profile = snap.exists() ? serializeDoc(snap) : await callFunction('syncUserProfile', {});
-      if (profile?.isActive === false) {
-        await signOut(auth);
-        throw new Error('This account has been deactivated');
-      }
+      const profile = await ensureSparkUserProfile(user, {});
       const tokenResult = await user.getIdTokenResult();
+      const authz = resolveClaimsAuthorization(tokenResult);
       return {
         _id: user.uid,
         id: user.uid,
         email: user.email,
         name: user.displayName || profile?.name || '',
         ...profile,
-        role: tokenResult.claims?.role || profile?.role || 'customer',
-        isAdmin: tokenResult.claims?.admin === true || tokenResult.claims?.role === 'admin',
+        role: authz.role,
+        isAdmin: authz.isAdmin,
       };
     } catch (err) {
       throw normalizeFirebaseError(err, 'Could not load user profile');
@@ -108,7 +134,21 @@ export const authService = {
   },
 
   async updateProfile({ name, phone }) {
-    return callFunction('updateOwnProfile', { name, phone });
+    const user = auth.currentUser;
+    if (!user) throw new Error('Authentication required');
+    try {
+      return await updateOwnProfileWithClient({
+        fbUser: user,
+        name,
+        phone,
+        getUserDoc: getUserProfileDoc,
+        updateUserDoc: (uid, updates) => updateDoc(doc(db, 'users', uid), updates),
+        updateAuthDisplayName: (displayName) => fbUpdateProfile(user, { displayName }),
+        serverTimestamp,
+      });
+    } catch (err) {
+      throw normalizeFirebaseError(err, 'Could not update profile');
+    }
   },
 
   async addAddress(address) {

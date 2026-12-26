@@ -76,7 +76,7 @@ export function createGoogleSignInRunner({
 
         let profile;
         try {
-          profile = await syncProfile(syncPayload);
+          profile = await syncProfile(syncPayload, fbUser);
         } catch (syncErr) {
           try {
             await signOutUser();
@@ -86,7 +86,11 @@ export function createGoogleSignInRunner({
           throw syncErr;
         }
         if (profile?.isActive === false) {
-          await signOutUser();
+          try {
+            await signOutUser();
+          } catch {
+            // Preserve the deactivation error even if cleanup sign-out fails.
+          }
           throw new Error('This account has been deactivated');
         }
 

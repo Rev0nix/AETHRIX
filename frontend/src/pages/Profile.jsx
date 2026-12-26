@@ -30,6 +30,7 @@ const Profile = () => {
   const [orders, setOrders] = useState([]);
   const [settingsForm, setSettingsForm] = useState({ name: user?.name || '', phone: user?.phone || '' });
   const [saved, setSaved] = useState(false);
+  const [settingsWarning, setSettingsWarning] = useState('');
   const [addressForm, setAddressForm] = useState(EMPTY_ADDRESS);
   const [addingAddress, setAddingAddress] = useState(false);
 
@@ -53,11 +54,18 @@ const Profile = () => {
 
   const handleSettingsSave = async (e) => {
     e.preventDefault();
+    setSettingsWarning('');
     try {
       const updated = await authService.updateProfile(settingsForm);
-      updateUser(updated);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+      const { authDisplayNameSynced, authSyncWarning, ...profileData } = updated || {};
+      updateUser(profileData);
+      if (authDisplayNameSynced === false && authSyncWarning) {
+        setSaved(false);
+        setSettingsWarning(authSyncWarning);
+      } else {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2500);
+      }
     } catch (err) {
       alert(err.message || 'Could not update profile');
     }
@@ -339,6 +347,11 @@ const Profile = () => {
           <div>
             <div className="eyebrow mb-2">Account Settings</div>
             <h2 className="font-display text-4xl tracking-wider mb-8">Settings</h2>
+            {settingsWarning && (
+              <div role="alert" className="sym-badge sym-badge-crimson w-full max-w-sm justify-start py-2 px-3 mb-5 normal-case tracking-normal text-xs leading-relaxed">
+                {settingsWarning}
+              </div>
+            )}
             <form onSubmit={handleSettingsSave} className="max-w-sm">
               <div className="mb-4">
                 <label className="sym-label" htmlFor="profile-name">Full Name</label>

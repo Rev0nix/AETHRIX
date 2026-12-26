@@ -194,6 +194,29 @@ test('googleAuth: signs out and rejects deactivated customer accounts', async ()
   assert.equal(signedOut, true);
 });
 
+test('googleAuth: sign-out failure on deactivated account does not mask deactivation error and passes fbUser', async () => {
+  let receivedFbUser = null;
+  let signOutAttempted = false;
+  const run = createGoogleSignInRunner({
+    signInPopup: async () => ({
+      user: { uid: 'disabled-uid-2', email: 'disabled2@example.com', displayName: 'Disabled 2' },
+    }),
+    syncProfile: async (_payload, fbUser) => {
+      receivedFbUser = fbUser;
+      return { id: 'disabled-uid-2', isActive: false, role: 'customer' };
+    },
+    getIdTokenResult: async () => ({ claims: {} }),
+    signOutUser: async () => {
+      signOutAttempted = true;
+      throw new Error('secondary sign-out failure');
+    },
+  });
+
+  await assert.rejects(() => run(), /deactivated/i);
+  assert.equal(receivedFbUser?.uid, 'disabled-uid-2');
+  assert.equal(signOutAttempted, true);
+});
+
 test('googleAuth: prevents duplicate concurrent popup submissions', async () => {
   let popupCalls = 0;
   let resolvePopup;
